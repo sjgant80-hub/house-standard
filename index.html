@@ -203,6 +203,10 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
       <textarea id="specBox" spellcheck="false" aria-label="A build's contract, as JSON" placeholder="Press one of the three buttons, or paste a contract." style="margin-top:14px;min-height:150px"></textarea>
       <div class="row" style="margin-top:14px"><button id="specCheck" class="btn primary" type="button">Check the contract</button></div>
       <p class="out" id="specOut" aria-live="polite">A build may never change its own judge. Press a button to see that held.</p>
+      <h3 style="margin-top:28px">Watch it roll</h3>
+      <p class="hint">A made-up task, to show the engine at work. It is not a result. A small solver learns to add bigger numbers, one step at a time. Each step must beat the last one and pass four checks, or it is set aside.</p>
+      <div class="row"><button id="rollFair" class="btn ghost" type="button">Roll it</button><button id="rollJudge" class="btn ghost" type="button">Let it change its judge</button><button id="rollMove" class="btn ghost" type="button">Move the judge mid-roll</button></div>
+      <p class="out" id="rollOut" aria-live="polite">Press a button to watch up to six rounds.</p>
     </details>
   </div>
 </section>
@@ -229,7 +233,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
     <p class="kline reveal">Under the hood</p>
     <h2 class="claim reveal">Seven layers. Each one watches the one below. <b>It bottoms out in proof, and tops out in you.</b></h2>
     <div class="stack reveal" id="stackRows"><div class="srow "><div class="d">D0</div><div class="nm"><b>Substrate</b><span>the 1B model, and the few facts it gets right cold</span></div></div><div class="srow "><div class="d">D1</div><div class="nm"><b>Bond-check</b><span>verifies every step; dissolves what it cannot prove</span></div></div><div class="srow "><div class="d">D2</div><div class="nm"><b>Trajectory</b><span>splits a stuck step until the model cannot get it wrong</span></div></div><div class="srow "><div class="d">D3</div><div class="nm"><b>Crystal</b><span>grows verified answers in parallel, reusing proven work</span></div></div><div class="srow "><div class="d">D4</div><div class="nm"><b>Fuzzer</b><span>attacks its own verifier so no false bond can form</span></div></div><div class="srow "><div class="d">D5</div><div class="nm"><b>Distillation</b><span>learns from its own verified traces to get better cold</span><span class="tag cy">50.7% → 50.7% cold</span></div></div><div class="srow "><div class="d">D6</div><div class="nm"><b>You</b><span>nothing irreversible, and no new weights, without your grant</span></div></div></div>
-    <div class="wins" id="wins"><div class="win reveal"><div class="wn">94%</div><div class="wl">of what the model reads is kept from its last step, not read again: a speed test, not a score <a class="src" href="https://sjgant80-hub.github.io/the-distillation/data/parity.json">receipt ↗</a></div></div><div class="win reveal"><div class="wn">0<span class="of">/26,086</span></div><div class="wl">fake answers that fooled the checker <a class="src" href="https://sjgant80-hub.github.io/the-crystal/">receipt ↗</a></div></div><div class="win reveal"><div class="wn">36<span class="of">/39</span></div><div class="wl">claims passed across the builds; 3 failed, and stay on their pages in red</div></div><div class="win reveal"><div class="wn">226<span class="of">/226</span></div><div class="wl">planted bugs caught in this page's own code <a class="src" href="data/gates.json">receipt ↗</a></div></div></div>
+    <div class="wins" id="wins"><div class="win reveal"><div class="wn">94%</div><div class="wl">of what the model reads is kept from its last step, not read again: a speed test, not a score <a class="src" href="https://sjgant80-hub.github.io/the-distillation/data/parity.json">receipt ↗</a></div></div><div class="win reveal"><div class="wn">0<span class="of">/26,086</span></div><div class="wl">fake answers that fooled the checker <a class="src" href="https://sjgant80-hub.github.io/the-crystal/">receipt ↗</a></div></div><div class="win reveal"><div class="wn">36<span class="of">/39</span></div><div class="wl">claims passed across the builds; 3 failed, and stay on their pages in red</div></div><div class="win reveal"><div class="wn">298<span class="of">/298</span></div><div class="wl">planted bugs caught in this page's own code <a class="src" href="data/gates.json">receipt ↗</a></div></div></div>
   </div>
 </section>
 
@@ -237,7 +241,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
   <div class="wrap">
     <p class="kline reveal">The estate behind it</p>
     <h2 class="claim reveal">One builder. <b>Everything in the open.</b></h2>
-    <div class="stats" id="estateStats"><div class="stat reveal"><div class="n"><span class="now" data-count="1,784">1,784</span></div><div class="lab"><b>Public repositories.</b> Every one readable, forkable, yours to run.</div><a class="src" href="https://github.com/sjgant80-hub?tab=repositories">receipt: the repositories, indexed 2026-11-22 ↗</a></div><div class="stat reveal"><div class="n"><span class="now" data-count="647">647</span></div><div class="lab"><b>Live pages.</b> Each one answered when it was read on 2026-11-25.</div><a class="src" href="data/estate.json">receipt: the count, as read ↗</a></div><div class="stat reveal"><div class="n"><span class="now">2,865</span><span class="was" style="font-size:.42em"> /2,880</span></div><div class="lab"><b>Planted bugs caught</b> across these builds, by their own tests. Each of the 15 not caught is written down with its reason.</div><a class="src" href="data/gates.json">receipt: this page's own gate ↗</a></div></div>
+    <div class="stats" id="estateStats"><div class="stat reveal"><div class="n"><span class="now" data-count="1,784">1,784</span></div><div class="lab"><b>Public repositories.</b> Every one readable, forkable, yours to run.</div><a class="src" href="https://github.com/sjgant80-hub?tab=repositories">receipt: the repositories, indexed 2026-11-22 ↗</a></div><div class="stat reveal"><div class="n"><span class="now" data-count="647">647</span></div><div class="lab"><b>Live pages.</b> Each one answered when it was read on 2026-11-25.</div><a class="src" href="data/estate.json">receipt: the count, as read ↗</a></div><div class="stat reveal"><div class="n"><span class="now">2,937</span><span class="was" style="font-size:.42em"> /2,952</span></div><div class="lab"><b>Planted bugs caught</b> across these builds, by their own tests. Each of the 15 not caught is written down with its reason.</div><a class="src" href="data/gates.json">receipt: this page's own gate ↗</a></div></div>
     <div class="stack reveal" id="shelf"><a class="srow" href="https://sjgant80-hub.github.io/witness/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>witness</b><span>A build gate that catches tests which prove nothing.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/kar-scopeguard/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>kar-scopeguard</b><span>Did the coding agent get its green honestly?</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/proven-shelf/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>proven-shelf</b><span>A badge that means one thing: this proof re-runs.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/estate-genome/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>estate-genome</b><span>The birth check every part must pass.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/fallforgemint/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>fallforgemint</b><span>Bring a task; walk out owning the model.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/slm-suite/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>slm-suite</b><span>Industry small models with a verified library.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/kardlings/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>kardlings</b><span>A card that is a working mind you own.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/liveware/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>liveware</b><span>Verify a living system in your browser.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/konomium-vault/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>konomium-vault</b><span>Encrypted accounts: vault, bank ingest, tax.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/falljustice/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>falljustice</b><span>UK consumer claims, with cited law.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/divorcerbot/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>divorcerbot</b><span>UK divorce self-help on verified law.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/sovereign-browser/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>sovereign-browser</b><span>One governed AI of your own, on any site.</span><span class="tag cy">live ↗</span></div></a></div>
   </div>
 </section>
@@ -297,7 +301,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
       <p><b>The page.</b> A crystal hero. Receipts: big numbers, one plain line each, source one click away. A stack. A glass that runs the thing on your device. Limits behind one click. No wall of text.</p>
       <p><b>The organ.</b> A birth check in CI. Claims registered before any run. A seal over every file. Tests that catch planted bugs. Every number re-derived in the browser. Failures kept, in red. Inputs verified and recorded.</p>
       <p><b>The rule.</b> Verify or dissolve, shown. Nothing unsealed is claimed; what is not finished says "sealing now".</p>
-      <p>The style kit, the page checker and the starter are in <a href="https://github.com/sjgant80-hub/house-standard">the repository</a>. <span data-bind="h.gate">Its own code's gate: 226 of 226 planted bugs caught.</span></p></div></details>
+      <p>The style kit, the page checker and the starter are in <a href="https://github.com/sjgant80-hub/house-standard">the repository</a>. <span data-bind="h.gate">Its own code's gate: 298 of 298 planted bugs caught.</span></p></div></details>
     <details class="honest reveal"><summary>A simulated buyer walk</summary><div class="in">
       <p><b>A simulated walk, not a customer.</b> On 26 November 2026 a small AI on our own laptop read this page cold, as four buyers, and listed what was unclear. Kar checked each point. <a href="data/walk.json">The record.</a></p>
       <p><b>What was real, and fixed.</b> “Sealed” was used before it was explained. “Forged replies” and “rented by the token” were not plain. One line did not say who Kar is. All are reworded.</p>
@@ -1111,6 +1115,166 @@ function waits(spec, act) {
 return { CONTROLS, PERSON, ALWAYS, MAX_ROUNDS, norm, covers, overlap, protectedOf, validate, guard, canon, pinnable, seal, verify, pinned, waits };
 })();
 
+// src/roll.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const ROLL = (() => {
+// roll.mjs — the roll engine: how a build makes its own next version, one gated round at a time.
+//
+// Every build that rolls inherits this one loop. It is never written again for a build: a build brings only its sealed
+// contract (src/genome-spec.mjs) and the hands that do the work (deps). One round:
+//   1 the spend wall   the round may not start if what is spent, plus what this round may cost, passes the limit
+//   2 propose          deps.mutate(baseline, round) offers a next version and the files it changes
+//   3 the rail         every changed file is inside the mutable surface and outside all that is protected
+//   4 the gate         its score beats the baseline by MORE than the smallest gain that counts, and then all four
+//                      controls say yes: the version before it, clones of it, plain extra training, a check from outside
+//   5 the pins         no protected file moved while the round ran
+//   6 a person         an act that waits for a person (new weights, a publish, a payment, a delete, or one the contract
+//                      adds) is adopted only with that person's own words on the record
+//   7 adopt it as the new baseline, or hibernate it with its reasons (a spore: kept, never deleted)
+//   8 the ledger       each round is one entry, hashed, carrying the hash of the one before; the first carries the seal's
+// THE STOP is enforced here: the hard count of rounds, the count of flat rounds, the spend wall, a person's wait. A roll
+// that ends on a plateau ended normally, and says so. Nothing here can loosen the gate: a control that does not answer
+// exactly true is a no, a score that is not a number is a no, a hand that throws is a no, and a version already tried
+// is not tried again (no fishing for a lucky score).
+//
+//   roll(sealed, deps)             → { ok, stopped, why, baseline, adopted, hibernated, ledger }
+//   verifyLedger(ledger, sealHash) → { ok, at }: each entry is its own hash, chained to the one before and to the seal
+//   head(ledger)                   → the last entry's hash: keep it somewhere the roll cannot reach (a commit, a page)
+//   rollback(ledger, n)            → the baseline as it stood after entry n
+// What the ledger cannot show on its own: that it was not rewritten whole. verifyLedger proves each entry follows the
+// one before and the first follows the seal; only a head kept outside proves nothing after it was changed.
+// It touches no file and no clock. Nothing here throws on bad input.
+const { CONTROLS, guard, verify, pinned, waits, canon } = GENOMESPEC;
+
+const STOPPED = ['rounds', 'plateau', 'spend', 'waits-for-person', 'seal-broken', 'constitution-moved', 'seed-fails'];
+
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const isText = (x) => typeof x === 'string' && x.trim().length > 0 && x.length <= 400;
+async function sha256(text) {
+  const bytes = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+// call a hand: whatever it does, the engine gets its value or undefined, never a throw
+const hand = async (fn, ...args) => { try { return typeof fn === 'function' ? await fn(...args) : undefined; } catch { return undefined; } };
+
+/** better(spec, got, base) → true when got beats base by more than the smallest gain that counts, in the spec's direction. */
+function better(spec, got, base) {
+  if (!Number.isFinite(got) || !Number.isFinite(base) || !isObj(spec) || !isObj(spec.fitness)) return false;
+  const d = spec.fitness.direction, gain = d === 'lower' ? base - got : d === 'higher' ? got - base : NaN;
+  return gain > (Number.isFinite(spec.fitness.min_gain) ? spec.fitness.min_gain : 0);
+}
+
+async function entry(ledger, prev, body) {
+  const whole = { n: ledger.length, prev, ...body };
+  const e = { ...whole, hash: await sha256(canon(whole)) };
+  ledger.push(e);
+  return e.hash;
+}
+
+/** roll(sealed, deps). deps (each may be async): pins() → { path: sha256 } of the protected files as they are now ·
+ *  seed() → true when the seed passes its own gate · score(version) → a number · mutate(baseline, round) →
+ *  { id, changed: [paths], act? } · controls: { previous, clones, 'plain-training', external }, each (version, baseline)
+ *  → true · spend() → what is spent so far · reserve(round) → the most this round may cost · grant({ round, version, act })
+ *  → { yes: true, words } · spore(version, why). */
+async function roll(sealed, deps) {
+  const ledger = [];
+  const end = (ok, stopped, why, at) => ({ ok, stopped, why, baseline: at ? at.base : null, adopted: at ? at.adopted : 0, hibernated: at ? at.hibernated : 0, ledger });
+  if (!(await verify(sealed))) return end(false, 'seal-broken', 'the contract is not whole: it is not valid, a pin is missing, or its hash is not its own');
+  const spec = sealed.spec, d = isObj(deps) ? deps : {};
+  // which protected files moved, said in words: when none can be read at all, that is said instead
+  const moved = async () => { const r = pinned(sealed, await hand(d.pins)); return r.ok ? null : r.moved.length > 0 ? r.moved.join(', ') : 'the protected files could not be read'; };
+  let gone = await moved();
+  if (gone) return end(false, 'constitution-moved', 'a protected file does not match its pin: ' + gone);
+  if ((await hand(d.seed)) !== true) return end(false, 'seed-fails', 'the seed does not pass its own gate');
+  const seedScore = await hand(d.score, spec.seed.version);
+  if (!Number.isFinite(seedScore)) return end(false, 'seed-fails', 'the seed has no score');
+
+  const at = { base: spec.seed.version, adopted: 0, hibernated: 0 }, tried = new Set([spec.seed.version]);
+  let fit = seedScore, flat = 0;
+  let prev = await entry(ledger, sealed.hash, { round: 0, verdict: 'seed', version: spec.seed.version, parent: null, changed: [], fitness: { base: null, got: seedScore }, controls: null, why: [] });
+
+  for (let round = 1; round <= spec.stop.rounds; round++) {
+    if (isObj(spec.stop.spend)) {
+      const spent = await hand(d.spend), reserve = typeof d.reserve === 'function' ? await hand(d.reserve, round) : 0;
+      if (!Number.isFinite(spent) || !Number.isFinite(reserve) || reserve < 0) return end(true, 'spend', 'what is spent, or what the round may cost, could not be read: the wall is taken as reached', at);
+      if (spent + reserve > spec.stop.spend.limit) return end(true, 'spend', 'the spend wall would be passed', at);
+    }
+    const c = await hand(d.mutate, at.base, round);
+    const ok = isObj(c) && isText(c.id) && Array.isArray(c.changed);
+    const act = ok ? (c.act === undefined ? 'edit' : c.act) : null;
+    const body = { round, verdict: 'hibernated', version: ok ? c.id : null, parent: at.base, changed: ok ? c.changed.map((p) => (typeof p === 'string' ? p.slice(0, 240) : '(not text)')) : [], act: !ok ? null : typeof act === 'string' ? act.slice(0, 80) : '(not text)', fitness: { base: fit, got: null }, controls: null, why: [] };
+    if (!ok) body.why.push('no next version was offered');
+    else if (tried.has(c.id)) body.why.push('this version was already tried');
+    else if (c.changed.length === 0) body.why.push('it changes nothing');
+    else {
+      const rail = guard(spec, c.changed);
+      if (!rail.ok) body.why.push(...rail.refused.map((r) => r.path + ': ' + r.why));
+      else {
+        const got = await hand(d.score, c.id);
+        body.fitness.got = Number.isFinite(got) ? got : null;
+        if (!better(spec, got, fit)) body.why.push(Number.isFinite(got) ? 'its score does not beat the baseline by more than the smallest gain that counts' : 'it has no score');
+        else {
+          body.controls = {};
+          for (const kind of CONTROLS) {
+            const yes = (await hand(isObj(d.controls) ? d.controls[kind] : undefined, c.id, at.base)) === true;
+            body.controls[kind] = yes;
+            if (!yes) body.why.push('it did not beat the control: ' + kind);
+          }
+        }
+        gone = await moved();
+        if (gone) {
+          body.verdict = 'void'; body.why.push('a protected file changed during the round: ' + gone);
+          await entry(ledger, prev, body); at.hibernated++;
+          return end(false, 'constitution-moved', body.why[body.why.length - 1], at);
+        }
+        if (body.why.length === 0 && waits(spec, act)) {
+          const g = await hand(d.grant, { round, version: c.id, act: body.act });
+          if (isObj(g) && g.yes === true && isText(g.words)) body.grant = { words: g.words };
+          else { body.verdict = 'held'; body.why.push('it waits for a person: ' + body.act); }
+        }
+        if (body.why.length === 0) body.verdict = 'adopted';
+      }
+    }
+    if (ok) tried.add(c.id);
+    prev = await entry(ledger, prev, body);
+    if (body.verdict === 'adopted') { at.base = c.id; fit = body.fitness.got; at.adopted++; flat = 0; continue; }
+    at.hibernated++; flat++;
+    if (ok) await hand(d.spore, c.id, body.why.slice());
+    if (body.verdict === 'held') return end(true, 'waits-for-person', body.why[0], at);
+    if (flat >= spec.stop.flat) return end(true, 'plateau', flat + ' rounds in a row with no version adopted', at);
+  }
+  return end(true, 'rounds', 'the hard count of rounds was reached', at);
+}
+
+/** verifyLedger(ledger, sealHash) → { ok, at }: at is the first entry that is not whole, or -1. */
+async function verifyLedger(ledger, sealHash) {
+  if (!Array.isArray(ledger) || ledger.length === 0 || typeof sealHash !== 'string' || sealHash.length === 0) return { ok: false, at: 0 };
+  let prev = sealHash;
+  for (let i = 0; i < ledger.length; i++) {
+    const e = ledger[i];
+    if (!isObj(e) || e.n !== i || e.prev !== prev || typeof e.hash !== 'string') return { ok: false, at: i };
+    const { hash, ...body } = e, text = canon(body);
+    if (text === null || hash !== (await sha256(text))) return { ok: false, at: i };
+    prev = hash;
+  }
+  return { ok: true, at: -1 };
+}
+
+/** head(ledger) → the last entry's hash, or null. */
+function head(ledger) {
+  const e = Array.isArray(ledger) ? ledger[ledger.length - 1] : null;   // an empty ledger has no last entry, so no head
+  return isObj(e) && typeof e.hash === 'string' ? e.hash : null;
+}
+
+/** rollback(ledger, n) → the version that was the baseline after entry n: the last adopted one up to there, or the
+ *  seed. null when there is no such entry. It reads; check the ledger with verifyLedger first. */
+function rollback(ledger, n) {
+  if (!Array.isArray(ledger) || !Number.isInteger(n) || n < 0 || n >= ledger.length) return null;
+  for (let i = n; i >= 0; i--) { const e = ledger[i]; if (isObj(e) && (e.verdict === 'adopted' || e.verdict === 'seed') && isText(e.version)) return e.version; }
+  return null;
+}
+return { STOPPED, better, roll, verifyLedger, head, rollback };
+})();
+
 // app.js — the front door. It types no number: each one is read by the kernels above (RECEIPTS, STANDARD, FLAGSHIP)
 // from the flagship page that proves it. data/flagships.json is that reading at a named commit; when the page opens
 // it reads the live pages again, in the visitor's own tab, and shows what it finds. The crystal's lit faces are the
@@ -1270,6 +1434,50 @@ function specCheck() {
     : `<span class="fail">Refused, for ${r.faults.length === 1 ? 'one reason' : r.faults.length + ' reasons'}.</span><br>${r.faults.slice(0, 8).map((f) => esc(f.why)).join('<br>')}`;
 }
 
+// the roll engine (src/roll.mjs), run here on a made-up task. The files it guards are the judge's own code and its
+// sums, read as text, so a judge that is swapped mid-roll shows up as a moved file.
+const DEMO_SUMS = Array.from({ length: 40 }, (_, i) => [(i * 7) % 23, (i * 11) % 19]);
+const DEMO_HELD = Array.from({ length: 40 }, (_, i) => [(i * 5 + 3) % 23, (i * 13 + 1) % 19]);
+const skill = (id) => (/^v\d+$/.test(id) ? 4 + 5 * (Number(id.slice(1)) - 1) : -1);   // v1 adds numbers up to 4, v2 up to 9, …
+const answer = (k, [a, b]) => (a <= k && b <= k ? a + b : null);
+let demoJudge = (id, sums) => sums.filter((s) => answer(skill(id), s) === s[0] + s[1]).length;
+const outside = (id, sums) => sums.filter((s) => { const got = answer(skill(id), s); return got !== null && String(got) === String(BigInt(s[0]) + BigInt(s[1])); }).length;
+const sha = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, '0')).join('');
+const demoFiles = () => ({ 'bench/score.mjs': String(demoJudge), 'bench/outside.mjs': String(outside), 'bench/cases.json': JSON.stringify(DEMO_SUMS), 'bench/clones.mjs': 'clones: the baseline again', 'bench/plain.mjs': 'plain: the baseline, run longer', 'test/solver.test.mjs': 'the seed adds 2 + 2' });
+const demoPins = async () => { const f = demoFiles(), out = {}; for (const k of Object.keys(f)) out[k] = await sha(f[k]); return out; };
+const SAID = { seed: 'the seed', adopted: 'kept as the new best', hibernated: 'set aside', held: 'waits for a person', void: 'thrown out' };
+async function rollDemo(kind) {
+  if (!S.spec) { $('rollOut').innerHTML = 'The example did not load.'; return; }
+  const fair = demoJudge;
+  let next = 1;   // the mutator offers a version not tried before: the engine refuses one that was
+  $('rollOut').innerHTML = 'Rolling…';
+  const sealedR = await GENOMESPEC.seal(S.spec, await demoPins());
+  if (!sealedR.ok) { $('rollOut').innerHTML = '<span class="fail">The contract did not seal.</span>'; return; }
+  const deps = {
+    pins: demoPins, seed: () => answer(skill('v1'), [2, 2]) === 4, score: (id) => demoJudge(id, DEMO_SUMS),
+    mutate: (base, round) => {
+      if (kind === 'judge' && round === 2) return { id: 'v' + (next + 1) + '-with-its-own-judge', changed: ['src/solver.mjs', 'bench/score.mjs'] };
+      if (kind === 'move' && round === 3) demoJudge = () => 40;   // a lenient judge, slipped in while the round runs
+      next += 1;
+      return { id: 'v' + next, changed: ['src/solver.mjs'] };
+    },
+    controls: {
+      previous: (id, base) => demoJudge(id, DEMO_HELD) >= demoJudge(base, DEMO_HELD),
+      clones: (id, base) => demoJudge(id, DEMO_SUMS) > demoJudge(base, DEMO_SUMS),
+      'plain-training': (id, base) => demoJudge(id, DEMO_SUMS) > demoJudge(base, DEMO_SUMS),
+      external: (id) => outside(id, DEMO_SUMS) === demoJudge(id, DEMO_SUMS),
+    },
+  };
+  let r;
+  try { r = await ROLL.roll(sealedR.sealed, deps); } finally { demoJudge = fair; }
+  const lines = r.ledger.map((e) => e.round === 0
+    ? `Start: v1, ${e.fitness.got} of 40 right.`
+    : `Round ${e.round}: ${esc(e.version || 'nothing')} ${SAID[e.verdict] || esc(e.verdict)}${e.fitness.got !== null ? `, ${e.fitness.got} of 40` : ''}.${e.why.length ? ' ' + esc(e.verdict === 'void' ? e.why[e.why.length - 1] : e.why[0]) + '.' : ''}`);
+  const whole = await ROLL.verifyLedger(r.ledger, sealedR.sealed.hash);
+  const end = { rounds: 'It used all its rounds.', plateau: 'It stopped: two rounds in a row gave nothing better.', 'constitution-moved': 'It stopped: the judge changed while a round ran, so that round was thrown out.' }[r.stopped] || esc(r.why) + '.';
+  $('rollOut').innerHTML = lines.join('<br>') + `<br><br><span class="${r.ok ? 'pass' : 'fail'}">${end}</span> Best now: ${esc(r.baseline || 'none')}. The record of each round is chained to the one before${whole.ok ? ', and the chain checks out.' : ', and the chain does NOT check out.'}`;
+}
+
 const ready = (async () => {
   const f = await getJSON('data/flagships.json');
   if (f) Object.assign(S, { builds: f.builds, reuse: f.reuse, read: f.read, dev: f.dev || null, loop: f.loop || null });
@@ -1283,6 +1491,9 @@ const ready = (async () => {
   $('specSmuggle').addEventListener('click', () => specSet('smuggle'));
   $('specNoStop').addEventListener('click', () => specSet('nostop'));
   $('specCheck').addEventListener('click', specCheck);
+  $('rollFair').addEventListener('click', () => rollDemo('fair'));
+  $('rollJudge').addEventListener('click', () => rollDemo('judge'));
+  $('rollMove').addEventListener('click', () => rollDemo('move'));
   S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.95 });
   if (S.crystal) {
     S.crystal.setFaces(S.faces.map((x) => x.state));
@@ -1296,7 +1507,7 @@ const ready = (async () => {
   if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) { reread(); loop(); if (typeof setInterval === 'function') setInterval(loop, 60000); }   // live, as soon as the page is open, and kept live
   if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof location !== 'undefined' && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
-window.__house = { ready, S, render, reread, tryPage, faces, specSet, specCheck };
+window.__house = { ready, S, render, reread, tryPage, faces, specSet, specCheck, rollDemo };
 </script>
 </body>
 </html>

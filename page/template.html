@@ -48,6 +48,10 @@
       <textarea id="specBox" spellcheck="false" aria-label="A build's contract, as JSON" placeholder="Press one of the three buttons, or paste a contract." style="margin-top:14px;min-height:150px"></textarea>
       <div class="row" style="margin-top:14px"><button id="specCheck" class="btn primary" type="button">Check the contract</button></div>
       <p class="out" id="specOut" aria-live="polite">A build may never change its own judge. Press a button to see that held.</p>
+      <h3 style="margin-top:28px">Watch it roll</h3>
+      <p class="hint">A made-up task, to show the engine at work. It is not a result. A small solver learns to add bigger numbers, one step at a time. Each step must beat the last one and pass four checks, or it is set aside.</p>
+      <div class="row"><button id="rollFair" class="btn ghost" type="button">Roll it</button><button id="rollJudge" class="btn ghost" type="button">Let it change its judge</button><button id="rollMove" class="btn ghost" type="button">Move the judge mid-roll</button></div>
+      <p class="out" id="rollOut" aria-live="polite">Press a button to watch up to six rounds.</p>
     </details>
   </div>
 </section>

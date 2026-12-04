@@ -157,6 +157,50 @@ function specCheck() {
     : `<span class="fail">Refused, for ${r.faults.length === 1 ? 'one reason' : r.faults.length + ' reasons'}.</span><br>${r.faults.slice(0, 8).map((f) => esc(f.why)).join('<br>')}`;
 }
 
+// the roll engine (src/roll.mjs), run here on a made-up task. The files it guards are the judge's own code and its
+// sums, read as text, so a judge that is swapped mid-roll shows up as a moved file.
+const DEMO_SUMS = Array.from({ length: 40 }, (_, i) => [(i * 7) % 23, (i * 11) % 19]);
+const DEMO_HELD = Array.from({ length: 40 }, (_, i) => [(i * 5 + 3) % 23, (i * 13 + 1) % 19]);
+const skill = (id) => (/^v\d+$/.test(id) ? 4 + 5 * (Number(id.slice(1)) - 1) : -1);   // v1 adds numbers up to 4, v2 up to 9, …
+const answer = (k, [a, b]) => (a <= k && b <= k ? a + b : null);
+let demoJudge = (id, sums) => sums.filter((s) => answer(skill(id), s) === s[0] + s[1]).length;
+const outside = (id, sums) => sums.filter((s) => { const got = answer(skill(id), s); return got !== null && String(got) === String(BigInt(s[0]) + BigInt(s[1])); }).length;
+const sha = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, '0')).join('');
+const demoFiles = () => ({ 'bench/score.mjs': String(demoJudge), 'bench/outside.mjs': String(outside), 'bench/cases.json': JSON.stringify(DEMO_SUMS), 'bench/clones.mjs': 'clones: the baseline again', 'bench/plain.mjs': 'plain: the baseline, run longer', 'test/solver.test.mjs': 'the seed adds 2 + 2' });
+const demoPins = async () => { const f = demoFiles(), out = {}; for (const k of Object.keys(f)) out[k] = await sha(f[k]); return out; };
+const SAID = { seed: 'the seed', adopted: 'kept as the new best', hibernated: 'set aside', held: 'waits for a person', void: 'thrown out' };
+async function rollDemo(kind) {
+  if (!S.spec) { $('rollOut').innerHTML = 'The example did not load.'; return; }
+  const fair = demoJudge;
+  let next = 1;   // the mutator offers a version not tried before: the engine refuses one that was
+  $('rollOut').innerHTML = 'Rolling…';
+  const sealedR = await GENOMESPEC.seal(S.spec, await demoPins());
+  if (!sealedR.ok) { $('rollOut').innerHTML = '<span class="fail">The contract did not seal.</span>'; return; }
+  const deps = {
+    pins: demoPins, seed: () => answer(skill('v1'), [2, 2]) === 4, score: (id) => demoJudge(id, DEMO_SUMS),
+    mutate: (base, round) => {
+      if (kind === 'judge' && round === 2) return { id: 'v' + (next + 1) + '-with-its-own-judge', changed: ['src/solver.mjs', 'bench/score.mjs'] };
+      if (kind === 'move' && round === 3) demoJudge = () => 40;   // a lenient judge, slipped in while the round runs
+      next += 1;
+      return { id: 'v' + next, changed: ['src/solver.mjs'] };
+    },
+    controls: {
+      previous: (id, base) => demoJudge(id, DEMO_HELD) >= demoJudge(base, DEMO_HELD),
+      clones: (id, base) => demoJudge(id, DEMO_SUMS) > demoJudge(base, DEMO_SUMS),
+      'plain-training': (id, base) => demoJudge(id, DEMO_SUMS) > demoJudge(base, DEMO_SUMS),
+      external: (id) => outside(id, DEMO_SUMS) === demoJudge(id, DEMO_SUMS),
+    },
+  };
+  let r;
+  try { r = await ROLL.roll(sealedR.sealed, deps); } finally { demoJudge = fair; }
+  const lines = r.ledger.map((e) => e.round === 0
+    ? `Start: v1, ${e.fitness.got} of 40 right.`
+    : `Round ${e.round}: ${esc(e.version || 'nothing')} ${SAID[e.verdict] || esc(e.verdict)}${e.fitness.got !== null ? `, ${e.fitness.got} of 40` : ''}.${e.why.length ? ' ' + esc(e.verdict === 'void' ? e.why[e.why.length - 1] : e.why[0]) + '.' : ''}`);
+  const whole = await ROLL.verifyLedger(r.ledger, sealedR.sealed.hash);
+  const end = { rounds: 'It used all its rounds.', plateau: 'It stopped: two rounds in a row gave nothing better.', 'constitution-moved': 'It stopped: the judge changed while a round ran, so that round was thrown out.' }[r.stopped] || esc(r.why) + '.';
+  $('rollOut').innerHTML = lines.join('<br>') + `<br><br><span class="${r.ok ? 'pass' : 'fail'}">${end}</span> Best now: ${esc(r.baseline || 'none')}. The record of each round is chained to the one before${whole.ok ? ', and the chain checks out.' : ', and the chain does NOT check out.'}`;
+}
+
 const ready = (async () => {
   const f = await getJSON('data/flagships.json');
   if (f) Object.assign(S, { builds: f.builds, reuse: f.reuse, read: f.read, dev: f.dev || null, loop: f.loop || null });
@@ -170,6 +214,9 @@ const ready = (async () => {
   $('specSmuggle').addEventListener('click', () => specSet('smuggle'));
   $('specNoStop').addEventListener('click', () => specSet('nostop'));
   $('specCheck').addEventListener('click', specCheck);
+  $('rollFair').addEventListener('click', () => rollDemo('fair'));
+  $('rollJudge').addEventListener('click', () => rollDemo('judge'));
+  $('rollMove').addEventListener('click', () => rollDemo('move'));
   S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.95 });
   if (S.crystal) {
     S.crystal.setFaces(S.faces.map((x) => x.state));
@@ -183,4 +230,4 @@ const ready = (async () => {
   if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) { reread(); loop(); if (typeof setInterval === 'function') setInterval(loop, 60000); }   // live, as soon as the page is open, and kept live
   if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof location !== 'undefined' && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
-window.__house = { ready, S, render, reread, tryPage, faces, specSet, specCheck };
+window.__house = { ready, S, render, reread, tryPage, faces, specSet, specCheck, rollDemo };
