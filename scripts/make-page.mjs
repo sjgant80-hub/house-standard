@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 export const KERNELS = [
   // the kit (the crystal and the motion), then this repository's kernels: the ship gate, the receipts reader, and the reading of a flagship
   ['CRYSTAL', 'kit/crystal.js'], ['HOUSE', 'kit/house.js'], ['STANDARD', 'src/standard.mjs'], ['RECEIPTS', 'src/receipts.mjs'], ['FLAGSHIP', 'src/flagship.mjs'], ['PLAIN', 'src/plain.mjs'],
+  // the contract a self-rolling build fills in, and the guard on its rail
+  ['GENOMESPEC', 'src/genome-spec.mjs'],
 ];
 // what bake() writes into the page: these ids, and every data-bind. What a visitor does on the page is their own.
 export const BAKED = ['facet', 'ring', 'rsiReceipts', 'receipts', 'builds', 'stackRows', 'wins', 'estateStats', 'shelf', 'wall', 'readLine'];

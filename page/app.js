@@ -137,14 +137,39 @@ function tryPage() {
   $('pasteOut').innerHTML = `${r.pass ? '<span class="pass">It meets the house standard.</span>' : `<span class="fail">It fails ${r.rules.filter((x) => !x.pass).length} of 7.</span>`}<br>${r.rules.map(line).join('<br>')}<br><br>${p.pass ? '<span class="pass">A twelve-year-old can read it.</span>' : `<span class="fail">It is not plain enough yet: ${p.rules.filter((x) => !x.pass).length} of 5.</span>`}<br>${p.rules.map(line).join('<br>')}`;
 }
 
+// the rail: a build's contract, checked here by the same kernel the gate runs (src/genome-spec.mjs)
+function specSet(kind) {
+  if (!S.spec) { $('specOut').innerHTML = 'The example did not load. Paste a contract, then press the button.'; return; }
+  const s = JSON.parse(JSON.stringify(S.spec));
+  if (kind === 'smuggle') s.mutable_surface.push('bench/');
+  if (kind === 'nostop') delete s.stop;
+  $('specBox').value = JSON.stringify(s, null, 1);
+  specCheck();
+}
+function specCheck() {
+  const raw = $('specBox').value;
+  if (!raw.trim()) { $('specOut').innerHTML = 'Press one of the three buttons first, or paste a contract.'; return; }
+  let spec = null;
+  try { spec = JSON.parse(raw); } catch { $('specOut').innerHTML = '<span class="fail">That is not JSON.</span>'; return; }
+  const r = GENOMESPEC.validate(spec);
+  $('specOut').innerHTML = r.ok
+    ? '<span class="pass">The contract holds.</span> The judge is out of reach, all four checks are named, and there is a stop.'
+    : `<span class="fail">Refused, for ${r.faults.length === 1 ? 'one reason' : r.faults.length + ' reasons'}.</span><br>${r.faults.slice(0, 8).map((f) => esc(f.why)).join('<br>')}`;
+}
+
 const ready = (async () => {
   const f = await getJSON('data/flagships.json');
   if (f) Object.assign(S, { builds: f.builds, reuse: f.reuse, read: f.read, dev: f.dev || null, loop: f.loop || null });
   S.estate = await getJSON('data/estate.json');
   S.gate = await getJSON('data/gates.json');
+  S.spec = await getJSON('data/spec-example.json');
   render();
   $('recheck').addEventListener('click', reread);
   $('tryPage').addEventListener('click', tryPage);
+  $('specFair').addEventListener('click', () => specSet('fair'));
+  $('specSmuggle').addEventListener('click', () => specSet('smuggle'));
+  $('specNoStop').addEventListener('click', () => specSet('nostop'));
+  $('specCheck').addEventListener('click', specCheck);
   S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.95 });
   if (S.crystal) {
     S.crystal.setFaces(S.faces.map((x) => x.state));
@@ -158,4 +183,4 @@ const ready = (async () => {
   if (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) { reread(); loop(); if (typeof setInterval === 'function') setInterval(loop, 60000); }   // live, as soon as the page is open, and kept live
   if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof location !== 'undefined' && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
-window.__house = { ready, S, render, reread, tryPage, faces };
+window.__house = { ready, S, render, reread, tryPage, faces, specSet, specCheck };

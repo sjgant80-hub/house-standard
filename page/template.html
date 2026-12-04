@@ -31,7 +31,7 @@
     <h2 class="claim reveal">A model that improves itself, <b>with the brakes <em>built in.</em></b></h2>
     <div class="glass reveal">
       <h3>The loop, live</h3>
-      <p class="hint">The real run, on one laptop. This shows progress. It is not the result.</p>
+      <p class="hint">The real run, on one laptop. It shows progress, not the result.</p>
       <div id="ring">Sealing now.</div>
       <div class="out" id="liveBox" aria-live="polite">Reading the loop…</div>
     </div>
@@ -41,6 +41,14 @@
       <div class="act reveal"><span class="num">THE TEST</span><h3>Cold, on the unseen.</h3><p>One try, no checker, on problems never trained on. Better, or the weights are dropped.</p></div>
       <div class="act reveal"><span class="num">THE BRAKE</span><h3>A person's yes.</h3><p>No new weights stand without a recorded grant. It stops when the gains stop.</p></div>
     </div>
+    <details class="glass reveal" id="rail">
+      <summary style="cursor:pointer;font-family:var(--display);font-weight:500;font-size:24px">Try to cheat the judge</summary>
+      <p class="hint" style="margin-top:12px">A build that makes its own next version gets a short contract first. It names the judge, the files the build may change, and the stop. This checks one, here in your tab.</p>
+      <div class="row"><button id="specFair" class="btn ghost" type="button">A fair contract</button><button id="specSmuggle" class="btn ghost" type="button">Slip the judge inside</button><button id="specNoStop" class="btn ghost" type="button">Take the stop out</button></div>
+      <textarea id="specBox" spellcheck="false" aria-label="A build's contract, as JSON" placeholder="Press one of the three buttons, or paste a contract." style="margin-top:14px;min-height:150px"></textarea>
+      <div class="row" style="margin-top:14px"><button id="specCheck" class="btn primary" type="button">Check the contract</button></div>
+      <p class="out" id="specOut" aria-live="polite">A build may never change its own judge. Press a button to see that held.</p>
+    </details>
   </div>
 </section>
 
@@ -89,7 +97,7 @@
       <div class="stack" style="margin-top:0" id="wall">not measured yet</div>
       <div class="row" style="margin-top:18px"><button id="recheck" class="btn primary" type="button">Read them again, live</button><button id="tryPage" class="btn ghost" type="button">Check the page you paste</button></div>
       <textarea id="paste" spellcheck="false" aria-label="Any page's HTML" placeholder="Paste any page's HTML here, then press the button." style="margin-top:14px;min-height:90px"></textarea>
-      <p class="out" id="pasteOut" aria-live="polite">Paste a page to see which of the seven it meets.</p>
+      <p class="out" id="pasteOut" aria-live="polite">Paste a page to see which it meets.</p>
     </div>
   </div>
 </section>
@@ -110,6 +118,7 @@
     <details class="honest reveal"><summary>What this does — and doesn't — claim</summary><div class="in">
       <p><b>It is narrow on purpose.</b> It works where truth is machine-checkable: arithmetic, logic, facts cited from a document. Everywhere else it says "I can't tell". That refusal is the product.</p>
       <p><b>Grounded is not proven.</b> An answer cited from a document is only as true as the document. Each page labels which is which.</p>
+      <p><b>The contract check reads names, not code.</b> It refuses a contract that lets a build change its judge's files, or has no stop. It cannot see what a file does when it runs. The engine that uses it is not built yet.</p>
       <p><b>Nothing is claimed early.</b> <span data-bind="h.loop">not measured yet</span></p>
       <p><b>This page reads; it does not vouch.</b> Each number is read from the page that proves it. The proof is there: the sealed run, the gate, the records you can re-run.</p>
       <p><b>A failed claim stays.</b> <span data-bind="h.failed">not measured yet</span></p>

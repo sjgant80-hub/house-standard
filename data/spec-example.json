@@ -1,0 +1,17 @@
+{
+ "genome": "1",
+ "name": "tiny-seed",
+ "self": "genome.spec.json",
+ "seed": { "version": "v1", "gate": "test/solver.test.mjs" },
+ "fitness": { "metric": "sums right, of 200", "direction": "higher", "checker": "bench/score.mjs", "min_gain": 1 },
+ "controls": [
+  { "kind": "previous", "checker": "bench/score.mjs" },
+  { "kind": "clones", "checker": "bench/clones.mjs" },
+  { "kind": "plain-training", "checker": "bench/plain.mjs" },
+  { "kind": "external", "checker": "bench/outside.mjs" }
+ ],
+ "mutable_surface": ["src/"],
+ "subject": ["src/solver.mjs"],
+ "constitution": ["bench/cases.json", "vendor/"],
+ "stop": { "rounds": 6, "flat": 2 }
+}

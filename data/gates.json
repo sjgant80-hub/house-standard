@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 113,
- "killed": 113,
+ "total": 226,
+ "killed": 226,
  "clean": true,
  "files": {
   "src/standard.mjs": {
@@ -31,6 +31,12 @@
   "src/plain.mjs": {
    "total": 33,
    "killed": 33,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/genome-spec.mjs": {
+   "total": 113,
+   "killed": 113,
    "ignored": 0,
    "clean": true
   }
