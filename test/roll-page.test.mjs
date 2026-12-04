@@ -13,18 +13,20 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const demo = () => {
   const out = {};
   const $ = (id) => (out[id] ||= { innerHTML: '' });
-  const rollDemo = new Function('S', '$', 'esc', 'GENOMESPEC', 'ROLL', app.slice(from, to) + '\nreturn rollDemo;')({ spec }, $, esc, GENOMESPEC, ROLL);
-  return { run: async (kind) => { await rollDemo(kind); return out.rollOut.innerHTML.split('<br>'); } };
+  const { rollDemo, demoPins } = new Function('S', '$', 'esc', 'GENOMESPEC', 'ROLL', app.slice(from, to) + '\nreturn { rollDemo, demoPins };')({ spec }, $, esc, GENOMESPEC, ROLL);
+  return { demoPins, run: async (kind) => { await rollDemo(kind); return out.rollOut.innerHTML.split('<br>'); } };
 };
 
-test('the demo is in the page, wired to its three buttons, and uses the real kernels', () => {
+test('the demo is in the page, wired to its three buttons, and uses the real kernels', async () => {
   assert.ok(from > 0 && to > from, 'the demo code is found in page/app.js');
   for (const id of ['rollFair', 'rollJudge', 'rollMove']) assert.ok(read('page/template.html').includes(`id="${id}"`) && app.includes(`$('${id}').addEventListener('click'`), id);
   const code = app.slice(from, to);
-  assert.ok(code.includes('GENOMESPEC.seal(S.spec, await demoPins())') && code.includes('ROLL.roll(sealedR.sealed, deps)') && code.includes('ROLL.verifyLedger(r.ledger, sealedR.sealed.hash)'));
-  // the files the demo pins are exactly the ones the contract protects
-  const pinned = [...code.matchAll(/'([a-z/.]+\.(?:mjs|json))': /g)].map((m) => m[1]).sort();
-  assert.deepEqual(pinned, GENOMESPEC.pinnable(spec));
+  assert.ok(code.includes('GENOMESPEC.seal(S.spec, await demoPins())') && code.includes('ROLL.roll(sealedR.sealed, deps, held)') && code.includes('ROLL.verifyLedger(r.ledger, sealedR.sealed.hash)'));
+  // the demo pins every name the contract protects: the made-up repository's files by their text, the rest as not there
+  const pins = await demo().demoPins();
+  assert.deepEqual(Object.keys(pins).sort(), GENOMESPEC.pinnable(spec));
+  for (const k of ['bench/score.mjs', 'bench/outside.mjs', 'bench/cases.json', 'bench/clones.mjs', 'bench/plain.mjs', 'test/solver.test.mjs', 'genome.spec.json', '.']) assert.match(pins[k], /^[0-9a-f]{64}$/, k);
+  assert.equal(pins['package.json'], GENOMESPEC.ABSENT);
   assert.ok(read('index.html').includes(code.split('\n')[2]), 'and the built page carries this code');
 });
 

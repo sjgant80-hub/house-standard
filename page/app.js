@@ -166,8 +166,9 @@ const answer = (k, [a, b]) => (a <= k && b <= k ? a + b : null);
 let demoJudge = (id, sums) => sums.filter((s) => answer(skill(id), s) === s[0] + s[1]).length;
 const outside = (id, sums) => sums.filter((s) => { const got = answer(skill(id), s); return got !== null && String(got) === String(BigInt(s[0]) + BigInt(s[1])); }).length;
 const sha = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, '0')).join('');
-const demoFiles = () => ({ 'bench/score.mjs': String(demoJudge), 'bench/outside.mjs': String(outside), 'bench/cases.json': JSON.stringify(DEMO_SUMS), 'bench/clones.mjs': 'clones: the baseline again', 'bench/plain.mjs': 'plain: the baseline, run longer', 'test/solver.test.mjs': 'the seed adds 2 + 2' });
-const demoPins = async () => { const f = demoFiles(), out = {}; for (const k of Object.keys(f)) out[k] = await sha(f[k]); return out; };
+const demoFiles = () => ({ 'bench/score.mjs': String(demoJudge), 'bench/outside.mjs': String(outside), 'bench/cases.json': JSON.stringify(DEMO_SUMS), 'bench/clones.mjs': 'clones: the baseline again', 'bench/plain.mjs': 'plain: the baseline, run longer', 'test/solver.test.mjs': 'the seed adds 2 + 2', 'genome.spec.json': JSON.stringify(S.spec), '.': 'the top: bench, src, test, genome.spec.json' });
+// every name the contract pins: what the made-up repository holds is read, and every other name is pinned as not there
+const demoPins = async () => { const f = demoFiles(), out = {}; for (const k of GENOMESPEC.pinnable(S.spec)) out[k] = Object.hasOwn(f, k) ? await sha(f[k]) : GENOMESPEC.ABSENT; return out; };
 const SAID = { seed: 'the seed', adopted: 'kept as the new best', hibernated: 'set aside', held: 'waits for a person', void: 'thrown out' };
 async function rollDemo(kind) {
   if (!S.spec) { $('rollOut').innerHTML = 'The example did not load.'; return; }
@@ -192,7 +193,8 @@ async function rollDemo(kind) {
     },
   };
   let r;
-  try { r = await ROLL.roll(sealedR.sealed, deps); } finally { demoJudge = fair; }
+  const held = sealedR.sealed.hash;   // kept here, outside the roll's reach, and handed in
+  try { r = await ROLL.roll(sealedR.sealed, deps, held); } finally { demoJudge = fair; }
   const lines = r.ledger.map((e) => e.round === 0
     ? `Start: v1, ${e.fitness.got} of 40 right.`
     : `Round ${e.round}: ${esc(e.version || 'nothing')} ${SAID[e.verdict] || esc(e.verdict)}${e.fitness.got !== null ? `, ${e.fitness.got} of 40` : ''}.${e.why.length ? ' ' + esc(e.verdict === 'void' ? e.why[e.why.length - 1] : e.why[0]) + '.' : ''}`);

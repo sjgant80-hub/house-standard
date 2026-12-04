@@ -17,16 +17,20 @@
 // exactly true is a no, a score that is not a number is a no, a hand that throws is a no, and a version already tried
 // is not tried again (no fishing for a lucky score).
 //
-//   roll(sealed, deps)             → { ok, stopped, why, baseline, adopted, hibernated, ledger }
+//   roll(sealed, deps, held)       → { ok, stopped, why, baseline, adopted, hibernated, ledger }; held is the seal's hash
+//                                    as kept outside the roll's reach, and the roll does not start without it
 //   verifyLedger(ledger, sealHash) → { ok, at }: each entry is its own hash, chained to the one before and to the seal
 //   head(ledger)                   → the last entry's hash: keep it somewhere the roll cannot reach (a commit, a page)
 //   rollback(ledger, n)            → the baseline as it stood after entry n
 // What the ledger cannot show on its own: that it was not rewritten whole. verifyLedger proves each entry follows the
 // one before and the first follows the seal; only a head kept outside proves nothing after it was changed.
+// What it asks of its hands, because it cannot check it: every hand that runs the build's code (seed, score, the
+// controls) runs it in a process of its own, so the build can never reach into the engine; mutate reports a change
+// list taken from the engine's own look at the whole tree; pins() reads every name pinnable() lists, through no link.
 // It touches no file and no clock. Nothing here throws on bad input.
-import { CONTROLS, guard, verify, pinned, waits, canon } from './genome-spec.mjs';
+import { CONTROLS, guard, whole, verify, pinned, waits, canon, plain } from './genome-spec.mjs';
 
-export const STOPPED = ['rounds', 'plateau', 'spend', 'waits-for-person', 'seal-broken', 'constitution-moved', 'seed-fails'];
+export const STOPPED = Object.freeze(['rounds', 'plateau', 'spend', 'waits-for-person', 'seal-broken', 'constitution-moved', 'seed-fails']);
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isText = (x) => typeof x === 'string' && x.trim().length > 0 && x.length <= 400;
@@ -56,10 +60,13 @@ async function entry(ledger, prev, body) {
  *  { id, changed: [paths], act? } · controls: { previous, clones, 'plain-training', external }, each (version, baseline)
  *  → true · spend() → what is spent so far · reserve(round) → the most this round may cost · grant({ round, version, act })
  *  → { yes: true, words } · spore(version, why). */
-export async function roll(sealed, deps) {
+export async function roll(sealedIn, deps, held) {
   const ledger = [];
   const end = (ok, stopped, why, at) => ({ ok, stopped, why, baseline: at ? at.base : null, adopted: at ? at.adopted : 0, hibernated: at ? at.hibernated : 0, ledger });
-  if (!(await verify(sealed))) return end(false, 'seal-broken', 'the contract is not whole: it is not valid, a pin is missing, or its hash is not its own');
+  const sealed = plain(sealedIn);   // read once: what is checked is what is rolled
+  if (!(await whole(sealed))) return end(false, 'seal-broken', 'the contract is not whole: it is not valid, a pin is missing, or its hash is not its own');
+  if (typeof held !== 'string' || held.length === 0) return end(false, 'seal-broken', 'no kept hash was given: a seal is checked against a hash kept where the roll cannot reach');
+  if (!(await verify(sealed, held))) return end(false, 'seal-broken', 'the contract is not the one that was sealed: its hash is not the one kept outside the roll');
   const spec = sealed.spec, d = isObj(deps) ? deps : {};
   // which protected files moved, said in words: when none can be read at all, that is said instead
   const moved = async () => { const r = pinned(sealed, await hand(d.pins)); return r.ok ? null : r.moved.length > 0 ? r.moved.join(', ') : 'the protected files could not be read'; };
@@ -154,4 +161,4 @@ export function rollback(ledger, n) {
   return null;
 }
 
-export default { STOPPED, better, roll, verifyLedger, head, rollback };
+export default Object.freeze({ STOPPED, better, roll, verifyLedger, head, rollback });
