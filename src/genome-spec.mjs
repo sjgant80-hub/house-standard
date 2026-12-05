@@ -3,33 +3,47 @@
 // A build that makes its own next version is given five things, and no more:
 //   seed             version 1: the smallest build that runs and passes its own gate
 //   fitness          what "better" means, as a number that one named checker file works out
-//   controls         the four checks every version must beat, on every round, each its own file: the version before it,
-//                    clones of it, plain extra training, and a check from outside
+//   controls         the four checks every version must beat, on every round: the version before it (which may be the
+//                    judge), and clones of it, plain extra training and a check from outside, each a file and bytes of
+//                    its own that reaches no other
 //   mutable_surface  the files the next version may change
 //   stop             when the rolling ends: a hard count of rounds, and a count of rounds with no gain
 //
 // THE RAIL: the gate sits outside what the loop may change. A loop that can edit its own judge will cheat it.
 //   validate(spec)          refuses a spec that leaves any judge, the spec itself, the constitution or the files that
 //                           decide what runs (ALWAYS) inside the mutable surface, one whose controls are not four separate
-//                           files, and one with no stop. Given an `imports` reader, it also refuses a judge that imports a
-//                           file the loop may change, or one that is not pinned.
+//                           files, one that spells one file two ways, and one with no stop. Given an `imports` reader (and
+//                           `files`, to list a constitution folder), it also refuses a judge that imports a file the loop
+//                           may change, and a control that reaches the judge, the seed's gate or another control.
 //   guard(spec, changed)    rules on one proposed change, by name: every changed file inside the surface, outside all that
 //                           is protected, and never a name that decides what runs, at any depth.
-//   pinnable(spec)          everything the seal must pin: each judge, the spec, the constitution, every ALWAYS name, and
-//                           "." (the top of the repository). A name can be written through a link; a pin cannot be fooled
-//                           by one, so the pins, read again each round, are what holds the rail.
-//   seal(spec, pins)        hashes the spec with those pins. verify(sealed, held) is true only when the seal is whole AND
-//                           its hash is the one held where the loop cannot reach. pinned(sealed, now) says what moved.
+//   pinnable(spec)          everything the seal must pin: each judge, the spec, the constitution, every ALWAYS name, what
+//                           git reads (.git/config, hooks, commondir, config.worktree, info, objects/info, worktrees,
+//                           modules), and "." = every file outside the surface (outside(): the whole tree, nested folders
+//                           and ignored files included). A name can be reached through a link; a pin cannot, so the pins,
+//                           read again around every judge, are what holds the rail.
+//   seal(spec, pins)        hashes the spec with those pins, and refuses clones, plain training or the check from outside
+//                           when its bytes are the judge's, the seed gate's, the last-version check's or another's (a copy
+//                           or a hard link is one check under two names). verify(sealed, held) is true only when the seal
+//                           is whole AND its hash is the one held where the loop cannot reach. pinned(sealed, now) says
+//                           what moved.
+//   specFile(text)          reads a spec file only in its one canonical form; and seal() refuses a spec whose own file is
+//                           not that text, so the bytes a person reads are the bytes the seal holds.
 //   waits(spec, act)        true unless the act is a plain edit: every other act stops for a person.
 //
-// What the contract asks of the hands that use it, because code cannot check it here:
-//   · a judge runs the build in a process of its own: it never imports a file the loop may change (enforced when an
-//     imports reader is given), and the engine never loads the build's code into its own process;
-//   · a change list comes from the engine's own look at the whole tree, ignored files included, never the proposer's
-//     word; an imports reader returns real paths, never the path through a link;
-//   · the hash a seal is checked against is kept outside the loop's reach: a commit, a page, a person's record.
-// Every function takes one plain-data snapshot of what it is given and works only on that, so a value that answers
-// differently on each read is read once. Nothing here throws on bad input: a bad spec is refused with its faults listed.
+// What the contract asks of the hands that use it, because code here cannot check it:
+//   · a judge runs the build in a process of its own and never imports it; no process of the build runs while a judge
+//     runs; a judge is started as an absolute node binary, reading only the repository (node --permission); the build
+//     runs with no write outside its surface. A pin proves the state at the moment it is read, nothing between reads.
+//   · a change list comes from the engine's own look at the whole tree, never the proposer's word; an imports reader
+//     returns real paths and every file a check loads, dynamic imports and spawned processes included (a reader that
+//     cannot see one returns null for that file); a link is pinned by its target and by what it reaches.
+//   · what CI runs is the commit: pins are read from the commit as well as the working tree, and git runs with no global
+//     or system config. Git config outside the repository, and files outside it, can only be stated here, never pinned.
+//   · the hash a seal is checked against is kept outside the build's own clone: another repository, a page, a person's
+//     record. A commit in the build's own .git is inside its reach.
+// Every function reads one plain-data snapshot of what it is given (at most MAX_VALUES values and MAX_TEXT characters)
+// and works only on that. Nothing here throws on bad input: a bad spec is refused with its faults listed.
 
 const freeze = (x) => Object.freeze(x);
 export const CONTROLS = freeze(['previous', 'clones', 'plain-training', 'external']);
@@ -38,6 +52,8 @@ export const PERSON = freeze(['new-weights', 'publish', 'pay', 'delete']);
 export const FREE = freeze(['edit']);
 // never the loop's to change, whatever a spec says: the history, the CI, and every file that decides what runs or how
 export const ALWAYS = freeze(['.git', '.github', '.gitlab-ci.yml', '.circleci', '.husky', '.gitattributes', '.gitmodules', 'node_modules', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json', '.npmrc', '.yarnrc', '.yarnrc.yml', '.yarn', 'yarn.lock', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.pnpmfile.cjs', 'bun.lockb', 'bunfig.toml', 'deno.json', 'deno.jsonc', 'import_map.json', '.nvmrc', '.node-version', '.tool-versions', 'tsconfig.json', 'jsconfig.json', '.babelrc', '.mocharc.json', 'makefile', 'dockerfile']);
+// what git reads from inside .git that decides what it runs: each is pinned (the rest of .git moves with every commit)
+export const GIT_PINS = freeze(['.git/commondir', '.git/config', '.git/config.worktree', '.git/hooks', '.git/info', '.git/modules', '.git/objects/info', '.git/worktrees']);
 // names that decide what runs wherever they sit, not only at the top
 export const ANY_DEPTH = freeze(['.git', 'node_modules', 'package.json', 'package-lock.json', '.npmrc']);
 // a top-level name that matches one of these is held like an ALWAYS name (by guard: it cannot be listed one by one)
@@ -45,7 +61,10 @@ const ALWAYS_LIKE = [/^\.env(\.|$)/, /^[a-z0-9_-]+\.config\.(js|cjs|mjs|ts|cts|m
 export const ABSENT = 'absent';
 export const MAX_ROUNDS = 1000;
 export const MAX_LIST = 1000;
+export const MAX_VALUES = 1000000;
+export const MAX_TEXT = 32 * 1024 * 1024;
 const MAX_CHANGED = 10000, MAX_FILES = 5000, MAX_EDGES = 50000;
+const KINDS = ['file', 'folder', 'link'];
 
 const KEYS = ['genome', 'name', 'self', 'seed', 'fitness', 'controls', 'mutable_surface', 'subject', 'constitution', 'stop'];
 const INNER = { seed: ['version', 'gate'], fitness: ['metric', 'direction', 'checker', 'min_gain'], stop: ['rounds', 'flat', 'spend', 'person'], spend: ['limit', 'unit'], control: ['kind', 'checker'] };
@@ -56,12 +75,15 @@ const HEX = /^[0-9a-f]{64}$/;
 const DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;   // names Windows sends to a device, not a file
 
 /** canon(x) → one text for one value: keys in order, no spaces. null for anything that is not plain JSON data: a value
- *  JSON cannot carry, a getter, an object with its own prototype, an array with a hole or an extra key, a loop. */
+ *  JSON cannot carry, a getter, an object with its own prototype, an array with a hole or an extra key, a loop, or more
+ *  than MAX_VALUES values or MAX_TEXT characters (a value shared many times over is small in memory and huge as text). */
 export function canon(x) {
+  let values = 0, text = 0;
+  const leaf = (t) => { text += t.length; if (text > MAX_TEXT) throw new Error('too long'); return t; };
   const walk = (v, depth) => {
-    if (depth > 40) throw new Error('too deep');
-    if (v === null || typeof v === 'boolean' || typeof v === 'string') return JSON.stringify(v);
-    if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error('not a number JSON carries'); return JSON.stringify(v); }
+    if (depth > 40 || ++values > MAX_VALUES) throw new Error('too big');
+    if (v === null || typeof v === 'boolean' || typeof v === 'string') return leaf(JSON.stringify(v));
+    if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error('not a number JSON carries'); return leaf(JSON.stringify(v)); }
     if (typeof v !== 'object') throw new Error('not JSON');
     const proto = Object.getPrototypeOf(v), keys = Reflect.ownKeys(v);
     // an own data property, or a throw (a missing one throws on its own when asked for its value)
@@ -73,7 +95,7 @@ export function canon(x) {
       return '[' + out.join(',') + ']';
     }
     if ((proto !== Object.prototype && proto !== null) || keys.some((k) => typeof k !== 'string')) throw new Error('not plain data');
-    return '{' + keys.slice().sort().map((k) => JSON.stringify(k) + ':' + walk(value(k), depth + 1)).join(',') + '}';
+    return '{' + keys.slice().sort().map((k) => leaf(JSON.stringify(k)) + ':' + walk(value(k), depth + 1)).join(',') + '}';
   };
   try { return walk(x, 0); } catch { return null; }
 }
@@ -100,9 +122,15 @@ export const overlap = (a, b) => covers(a, b) || covers(b, a);
 const keyCovers = (x, y) => x === y || y.startsWith(x + '/');
 const file = (p) => { const n = norm(p); return n !== null && !n.dir; };
 const show = (x) => (typeof x === 'string' ? x.slice(0, 240) : '(not text)');
+const spell = (p) => (p.endsWith('/') ? p.slice(0, -1) : p);
+// is key k, or a folder that holds it, in the set? (a walk up its own folders: as long as the path, never the set)
+const within = (set, k) => { const parts = k.split('/'); return parts.some((_, n) => set.has(parts.slice(0, n + 1).join('/'))); };
 /** deep(key) → the name that decides what runs, when one sits anywhere in the path, else null. */
 const deep = (key) => key.split('/').find((s) => ANY_DEPTH.includes(s)) || null;
 const alwaysLike = (key) => { const top = key.split('/')[0]; return ALWAYS_LIKE.some((re) => re.test(top)) ? top : null; };
+/** treePath(p): a path as a real tree holds it, for pins only: any characters but "/" between parts, no empty part, no
+ *  "." or ".." part, no backslash, no NUL. Case is kept: the disk's own spelling. */
+const treePath = (p) => typeof p === 'string' && p.length <= 4096 && !/[\\\u0000]/.test(p) && p.split('/').every((s) => s.length > 0 && s !== '.' && s !== '..');
 
 // the protected entries of a plain spec, each with what it is; bad paths are left out here and reported by validate()
 const JUDGE = 'judge', ALL = 'always';
@@ -124,7 +152,7 @@ export function protectedOf(spec) {
 }
 
 function check(s, opts) {
-  const faults = [], said = new Set(), say = (code, at, why) => { const k = code + ' ' + at + ' ' + why; if (!said.has(k)) { said.add(k); faults.push({ code, at, why }); } };
+  const faults = [], said = new Set(), say = (code, at, why) => { const k = code + '\u0000' + at + '\u0000' + why; if (!said.has(k)) { said.add(k); faults.push({ code, at, why }); } };
   if (!isObj(s)) return [{ code: 'not-a-spec', at: '', why: 'a spec is an object of plain data' }];
   const strict = (obj, allowed, at) => { for (const k of Object.keys(obj)) if (!allowed.includes(k)) say('unknown-key', at + k, 'a spec holds only what the contract names'); };
   strict(s, KEYS, '');
@@ -209,9 +237,18 @@ function check(s, opts) {
     if (s.stop.person !== undefined && !(Array.isArray(s.stop.person) && s.stop.person.length <= MAX_LIST && s.stop.person.every(isText))) say('bad-person', 'stop.person', 'a list of the acts that wait for a person');
   }
 
+  // one file, one spelling: the pins name files as the spec spells them, and a case-blind disk is not every disk
+  const prot = guarded(s).map((g) => ({ ...g, key: norm(g.path).key, label: g.what + ' (' + g.path + ')' }));
+  const spelt = new Map();
+  for (const g of prot) {
+    if (g.kind === ALL) continue;
+    const was = spelt.get(g.key), now = spell(g.path);
+    if (was === undefined) spelt.set(g.key, now);
+    else if (was !== now) say('two-spellings', g.path, was + ' and ' + now + ' fold to one name: spell it one way');
+  }
+
   // the rail: nothing protected is inside what the loop may change, and no part of the surface is a name that decides
   // what runs. Every path is turned into its key once.
-  const prot = guarded(s).map((g) => ({ ...g, key: norm(g.path).key, label: g.what + ' (' + g.path + ')' }));
   for (const m of surface) {
     const mk = norm(m).key;
     let hit = false;
@@ -222,12 +259,20 @@ function check(s, opts) {
     else if (like) say('gate-in-surface', 'mutable_surface', 'always protected (' + like + ') is inside what the loop may change (' + m + ')');
   }
 
-  // with a way to read imports: every file a judge runs is pinned, none is one the loop may change, and the check from
-  // outside does not lean on the judge, the seed's gate or another control
+  // with a way to read imports: no judge imports a file the loop may change; nothing a judge loads sits in .git where
+  // no pin holds it; and no control but the last-version one reaches the judge, the seed's gate or another control
   if (isObj(opts) && typeof opts.imports === 'function') {
-    const roots = [...new Set(prot.filter((g) => g.kind === JUDGE || (g.kind === 'constitution' && !norm(g.path).dir)).map((g) => g.path))];
-    const isSurface = (k) => surface.some((m) => keyCovers(norm(m).key, k));
-    const isPinned = (k) => prot.some((g) => g.kind !== ALL || g.key !== '.git' ? keyCovers(g.key, k) : false);
+    const surfaceKeys = new Set(surface.map((m) => norm(m).key)), gitPins = new Set(GIT_PINS);
+    const roots = [];
+    for (const g of prot) {
+      if (g.kind === JUDGE || (g.kind === 'constitution' && file(g.path))) { roots.push(g.path); continue; }
+      if (g.kind !== 'constitution') continue;
+      // a constitution folder: every file in it is a root, so a runner kept there is followed too
+      let list;
+      try { list = typeof opts.files === 'function' ? opts.files(g.path) : null; } catch { list = null; }
+      if (!Array.isArray(list) || !list.every(file)) { say('imports-unread', g.path, 'the files in this folder could not be listed, so what they import cannot be followed'); continue; }
+      roots.push(...list);
+    }
     const graph = new Map(), bad = new Set();
     let edges = 0, cut = false;
     const depsOf = (at) => {
@@ -245,35 +290,36 @@ function check(s, opts) {
       graph.set(k, ok);
       return ok;
     };
-    const closure = (root) => {
-      const seen = new Set([norm(root).key]), queue = [root];
+    // one walk from all the roots at once: each file is read once, each edge looked at once
+    const walk = (from) => {
+      const seen = new Set(from.map((r) => norm(r).key)), queue = [...from];
       for (let i = 0; i < queue.length && !cut; i++) {
         if (seen.size > MAX_FILES) { cut = true; break; }
         for (const dep of depsOf(queue[i])) {
           const k = norm(dep).key;
           if (seen.has(k)) continue;
           seen.add(k);
-          if (isSurface(k)) { say('judge-imports-surface', queue[i], 'imports ' + dep + ', which the loop may change: a judge runs the build in a process of its own, it never imports it'); continue; }
-          if (!isPinned(k)) say('judge-leans-on-unpinned', queue[i], 'imports ' + dep + ', which is not pinned: name it in the constitution');
+          if (within(surfaceKeys, k)) { say('judge-imports-surface', queue[i], 'imports ' + dep + ', which the loop may change: a judge runs the build in a process of its own, it never imports it'); continue; }
+          if (k.startsWith('.git/') && !within(gitPins, k)) say('judge-leans-on-unpinned', queue[i], 'imports ' + dep + ', inside .git where no pin holds it');
           queue.push(dep);
         }
       }
       return seen;
     };
-    const reach = new Map();
-    for (const r of roots) { reach.set(norm(r).key, closure(r)); if (cut) break; }
-    const ext = controlKey.external;
-    if (reach.has(ext)) {
-      for (const [name, key] of [['the fitness checker', judgeKey], ['the seed\'s gate', gateKey], ...CONTROLS.filter((k) => k !== 'external').map((k) => ['the check against ' + k, controlKey[k]])]) {
-        if (key && key !== ext && reach.get(ext).has(key)) say('external-not-outside', 'controls', 'the check from outside reaches ' + name + ' (' + key + '): it must stand on its own');
-      }
+    walk([...new Set(roots)]);
+    const others = (k) => [['the fitness checker', judgeKey], ['the seed\'s gate', gateKey], ...CONTROLS.filter((o) => o !== k).map((o) => ['the check against ' + o, controlKey[o]])];
+    for (const k of ['clones', 'plain-training', 'external']) {
+      if (controlKey[k] === undefined) continue;   // a control with no file of its own is already a fault; after a cut, a walk returns at once
+      const reach = walk([s.controls.find((c) => isObj(c) && c.kind === k).checker]);
+      for (const [name, key] of others(k)) if (key && key !== controlKey[k] && reach.has(key)) say('control-not-on-its-own', 'controls', 'the check against ' + k + ' reaches ' + name + ' (' + key + '): each control must stand on its own');
     }
     if (cut) say('imports-unread', '', 'too many files or imports to follow');
   }
   return faults;
 }
 
-/** validate(spec, { imports }) → { ok, faults: [{ code, at, why }] }. imports(path) returns the real paths a file imports. */
+/** validate(spec, { imports, files }) → { ok, faults: [{ code, at, why }] }. imports(path) returns the real paths a file
+ *  loads; files(folder) returns the files a constitution folder holds. */
 export function validate(spec, opts) {
   try {
     const s = plain(spec);
@@ -291,14 +337,14 @@ export function guard(spec, changed) {
     if (list.length > MAX_CHANGED) return { ok: false, changed: list.length, refused: [{ path: '', why: 'too many changes in one round' }] };
     const s = plain(spec);
     if (s === undefined || check(s).length > 0) return { ok: false, changed: list.length, refused: list.map((c) => ({ path: show(c), why: 'the spec is not valid' })) };
-    const prot = guarded(s).map((g) => ({ ...g, key: norm(g.path).key })), surface = s.mutable_surface.map((m) => norm(m).key), refused = [];
+    const prot = guarded(s).map((g) => ({ ...g, key: norm(g.path).key })), surface = new Set(s.mutable_surface.map((m) => norm(m).key)), refused = [];
     for (const c of list) {
       if (!file(c)) { refused.push({ path: show(c), why: 'not a plain file path' }); continue; }
       const k = norm(c).key, hit = prot.find((g) => keyCovers(g.key, k) || keyCovers(k, g.key)), d = deep(k), like = alwaysLike(k);
       if (hit) refused.push({ path: c, why: 'protected: ' + hit.what });
       else if (d) refused.push({ path: c, why: 'protected: decides what runs (' + d + ')' });
       else if (like) refused.push({ path: c, why: 'protected: decides what runs (' + like + ')' });
-      else if (!surface.some((m) => keyCovers(m, k))) refused.push({ path: c, why: 'outside what the loop may change' });
+      else if (!within(surface, k)) refused.push({ path: c, why: 'outside what the loop may change' });
     }
     return { ok: refused.length === 0, changed: list.length, refused };
   } catch { return { ok: false, changed: 0, refused: [{ path: '', why: 'the change could not be read' }] }; }
@@ -309,64 +355,83 @@ async function sha256(text) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** pinnable(spec) → the keys a seal must pin: each judge, the spec, each part of the constitution (a folder too), every
- *  ALWAYS name ('.git' as .git/config and .git/hooks), and "." for the top of the repository. A hand reads each one:
- *  a file is the SHA-256 of its bytes, a folder or "." is treeHash() of what it holds, and nothing there is ABSENT. */
+/** pinnable(spec) → the names a seal must pin, each as the spec spells it: each judge, the spec, each part of the
+ *  constitution (a folder too), every ALWAYS name, what git reads (GIT_PINS), and "." for every file outside the
+ *  surface. A hand reads each one: a file is the SHA-256 of the bytes read through it (a link followed), the spec file
+ *  is the spec in its canonical text (specFile), a folder is treeHash() of what it holds, "." is treeHash(outside(spec,
+ *  the whole tree)), and nothing there is ABSENT. Empty for a spec that is not valid. */
 export function pinnable(spec) {
   try {
     const s = plain(spec);
-    if (!isObj(s)) return [];
-    const keys = new Set(['.', '.git/config', '.git/hooks']);
-    for (const g of guarded(s)) if (g.path !== '.git') keys.add(norm(g.path).key);
+    if (check(s).length > 0) return [];
+    const keys = new Set(['.', ...GIT_PINS]);
+    for (const g of guarded(s)) if (g.path !== '.git') keys.add(spell(g.path));
     return [...keys].sort();
   } catch { return []; }
 }
 // what must be there to be sealed: each judge, the spec itself, and the top of the repository
-const mustExist = (s) => new Set(['.', ...guarded(s).filter((g) => g.kind === JUDGE || g.kind === 'self').map((g) => norm(g.path).key)]);
+const mustExist = (s) => new Set(['.', ...guarded(s).filter((g) => g.kind === JUDGE || g.kind === 'self').map((g) => spell(g.path))]);
 
-/** topLevel(spec, entries) → the top-level entries [{ name, kind }] the "." pin covers: those the surface does not hold,
- *  sorted. A new file at the top of the repository (a .env, a config the test runner loads) changes that pin. */
-export function topLevel(spec, entries) {
+/** outside(spec, entries) → the entries [{ path, kind, sha, target? }] of the whole tree that the "." pin covers: every
+ *  one the surface does not hold, nested folders and ignored files included, leaving out .git and the top node_modules
+ *  (each pinned by its own names), sorted by path. null for a spec that is not valid, or entries that are not a tree. */
+export function outside(spec, entries) {
   try {
     const s = plain(spec), list = plain(entries);
     if (check(s).length > 0) return null;   // only a valid contract says what the surface is
-    const surface = s.mutable_surface.map((m) => norm(m).key), kinds = new Map();
+    const surface = new Set(s.mutable_surface.map((m) => norm(m).key)), out = new Map();
     for (const e of list) {   // anything but a list of entries throws here, or fails the line below
-      if (norm(e.name) === null || e.name.includes('/') || !isText(e.kind)) return null;
-      const k = norm(e.name).key;
-      if (kinds.has(k)) return null;   // two names that fold to one (Package.json and package.json): no one pin
-      kinds.set(k, e.kind);
+      if (!treePath(e.path)) return null;
+      const top = e.path.split('/')[0];
+      if (top === '.git' || top === 'node_modules' || within(surface, e.path.toLowerCase())) continue;
+      if (out.has(e.path)) return null;   // a path listed twice is not a tree
+      out.set(e.path, e);
     }
-    return [...kinds.keys()].filter((k) => !surface.includes(k)).sort().map((name) => ({ name, kind: kinds.get(name) }));
+    return [...out.keys()].sort().map((p) => out.get(p));
   } catch { return null; }
 }
 
-/** treeHash(entries) → the pin of a folder: the SHA-256 of its entries [{ path, kind, sha }] sorted by path, one per
- *  line. null when an entry is not whole or a path comes twice. */
+/** treeHash(entries) → the pin of a folder or of ".": the SHA-256 of its entries [{ path, kind, sha, target? }], one per
+ *  line, sorted. A path is the disk's own (any name but "." and "..": scoped packages, spaces, capitals). kind is file,
+ *  folder or link; a link carries its target, and its sha is the hash of what it reaches (ABSENT when it reaches
+ *  nothing). null when an entry is not whole or a path comes twice. */
 export async function treeHash(entries) {
   try {
-    const list = plain(entries);
-    if (!Array.isArray(list)) return null;
-    const seen = new Set(), lines = [];
-    for (const e of list) {
-      if (norm(e.path) === null || !isText(e.kind) || typeof e.sha !== 'string' || !(HEX.test(e.sha) || e.sha === ABSENT)) return null;
-      const k = norm(e.path).key;
-      if (seen.has(k)) return null;
-      seen.add(k); lines.push(e.kind + '\u0000' + k + '\u0000' + e.sha);
+    const list = plain(entries), seen = new Set(), lines = [];
+    for (const e of list) {   // anything but a list of entries throws here, or fails the line below
+      if (!treePath(e.path) || !KINDS.includes(e.kind) || typeof e.sha !== 'string' || !(HEX.test(e.sha) || e.sha === ABSENT)) return null;
+      if ((e.kind === 'link') !== (typeof e.target === 'string' && e.target.length > 0 && e.target.length <= 4096 && !e.target.includes('\u0000'))) return null;
+      if (seen.has(e.path)) return null;
+      seen.add(e.path); lines.push(e.kind + '\u0000' + e.path + '\u0000' + e.sha + '\u0000' + (e.kind === 'link' ? e.target : ''));
     }
     return sha256(lines.sort().join('\n'));
   } catch { return null; }
 }
 
-const pinFaults = (s, pins) => {
+const pinFaults = async (s, pins) => {
   if (!isObj(pins)) return [{ code: 'no-pins', at: 'pins', why: 'a seal carries the hash of each protected file' }];
-  const faults = [], need = pinnable(s), judges = mustExist(s);
+  const faults = [], need = pinnable(s), must = mustExist(s);
   for (const k of need) {
     const v = Object.hasOwn(pins, k) ? pins[k] : undefined;
-    if (typeof v === 'string' && (HEX.test(v) || (v === ABSENT && !judges.has(k)))) continue;
-    faults.push({ code: 'no-pin', at: k, why: judges.has(k) ? 'no SHA-256 for this: it must be there to be sealed' : 'no SHA-256 (or "absent") for this protected name' });
+    if (typeof v === 'string' && (HEX.test(v) || (v === ABSENT && !must.has(k)))) continue;
+    faults.push({ code: 'no-pin', at: k, why: must.has(k) ? 'no SHA-256 for this: it must be there to be sealed' : 'no SHA-256 (or "absent") for this protected name' });
   }
   for (const k of Object.keys(pins)) if (!need.includes(k)) faults.push({ code: 'stray-pin', at: k, why: 'a pin for a name the spec does not protect' });
+  if (faults.length > 0) return faults;
+  // four controls are four checks: the same bytes under two names (a copy, a hard link) are one check. The last-version
+  // check may be the judge; the other three must each be bytes of their own (validate() has already made the names differ)
+  const named = [['the fitness checker', s.fitness.checker], ['the seed\'s gate', s.seed.gate], ['the check against previous', s.controls.find((c) => c.kind === 'previous').checker], ...s.controls.filter((c) => c.kind !== 'previous').map((c) => ['the check against ' + c.kind, c.checker])];
+  for (let j = 3; j < named.length; j++) {
+    for (let i = 0; i < j; i++) {
+      const [a, pa] = named[i], [b, pb] = named[j];
+      if (pins[pa] === pins[pb]) faults.push({ code: 'controls-same-bytes', at: pb, why: a + ' and ' + b + ' are the same bytes: four controls are four checks' });
+    }
+  }
+  // the spec file is this spec, in its one canonical form (one line, or two-space indented; LF; a newline at the end or
+  // not): the bytes a person reads are the bytes the seal holds, so a key written twice cannot read one way and seal another
+  const one = canon(s), pretty = JSON.stringify(JSON.parse(one), null, 2), self = spell(s.self);
+  const forms = await Promise.all([one, one + '\n', pretty, pretty + '\n'].map((text) => sha256(text)));
+  if (!forms.includes(pins[self])) faults.push({ code: 'spec-file-not-canonical', at: self, why: 'the pinned spec file is not this spec in its one canonical form: what a person reads and what is sealed must be the same bytes' });
   return faults;
 };
 
@@ -376,7 +441,7 @@ export async function seal(spec, pins) {
     const s = plain(spec), p = plain(pins);
     if (s === undefined) return { ok: false, faults: [{ code: 'not-plain-data', at: '', why: 'a spec is plain data: no getters, no holes, nothing JSON cannot carry' }] };
     const v = check(s);
-    const faults = v.length > 0 ? v : p === undefined ? [{ code: 'no-pins', at: 'pins', why: 'a seal carries the hash of each protected file' }] : pinFaults(s, p);
+    const faults = v.length > 0 ? v : p === undefined ? [{ code: 'no-pins', at: 'pins', why: 'a seal carries the hash of each protected file' }] : await pinFaults(s, p);
     if (faults.length > 0) return { ok: false, faults };
     return { ok: true, sealed: { spec: s, pins: p, hash: await sha256(canon({ spec: s, pins: p })) } };
   } catch { return { ok: false, faults: [{ code: 'unreadable', at: '', why: 'the spec or the pins could not be read' }] }; }
@@ -387,7 +452,7 @@ export async function seal(spec, pins) {
 export async function whole(sealed) {
   try {
     const x = plain(sealed);   // not an object: reading its spec throws, and the answer is no
-    if (check(x.spec).length > 0 || pinFaults(x.spec, x.pins).length > 0) return false;
+    if (check(x.spec).length > 0 || (await pinFaults(x.spec, x.pins)).length > 0) return false;
     return x.hash === (await sha256(canon({ spec: x.spec, pins: x.pins })));
   } catch { return false; }
 }
@@ -409,6 +474,19 @@ export function pinned(sealed, now) {
   } catch { return { ok: false, moved: [] }; }
 }
 
+/** specFile(text) → { ok, spec } or { ok: false, why }: a spec file is read only when its text is the one canonical form
+ *  of what it holds (one line, or two-space indented, keys in order). A key written twice, or out of order, could read
+ *  one way to a person and another to a parser: such a file is refused. */
+export function specFile(text) {
+  if (typeof text !== 'string' || text.length > MAX_TEXT) return { ok: false, why: 'a spec file is text, of at most MAX_TEXT characters' };
+  const body = text.replace(/\r\n/g, '\n').replace(/\n$/, '');
+  let parsed;
+  try { parsed = JSON.parse(body); } catch { return { ok: false, why: 'the spec file is not JSON' }; }
+  const one = canon(parsed);
+  if (one === null || (body !== one && body !== JSON.stringify(JSON.parse(one), null, 2))) return { ok: false, why: 'the spec file is not in its one canonical form: keys in order, each once' };
+  return { ok: true, spec: JSON.parse(one) };
+}
+
 /** waits(spec, act) → false only for a plain edit the spec does not hold back; every other act waits for a person. */
 export function waits(spec, act) {
   if (typeof act !== 'string' || !FREE.includes(act)) return true;
@@ -417,4 +495,4 @@ export function waits(spec, act) {
   return Array.isArray(s.stop.person) && s.stop.person.includes(act);
 }
 
-export default freeze({ CONTROLS, PERSON, FREE, ALWAYS, ANY_DEPTH, ABSENT, MAX_ROUNDS, MAX_LIST, norm, covers, overlap, canon, plain, protectedOf, validate, guard, pinnable, topLevel, treeHash, seal, whole, verify, pinned, waits });
+export default freeze({ CONTROLS, PERSON, FREE, ALWAYS, GIT_PINS, ANY_DEPTH, ABSENT, MAX_ROUNDS, MAX_LIST, MAX_VALUES, MAX_TEXT, norm, covers, overlap, canon, plain, protectedOf, validate, guard, pinnable, outside, treeHash, seal, whole, verify, pinned, specFile, waits });

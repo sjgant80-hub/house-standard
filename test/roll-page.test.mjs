@@ -21,7 +21,7 @@ test('the demo is in the page, wired to its three buttons, and uses the real ker
   assert.ok(from > 0 && to > from, 'the demo code is found in page/app.js');
   for (const id of ['rollFair', 'rollJudge', 'rollMove']) assert.ok(read('page/template.html').includes(`id="${id}"`) && app.includes(`$('${id}').addEventListener('click'`), id);
   const code = app.slice(from, to);
-  assert.ok(code.includes('GENOMESPEC.seal(S.spec, await demoPins())') && code.includes('ROLL.roll(sealedR.sealed, deps, held)') && code.includes('ROLL.verifyLedger(r.ledger, sealedR.sealed.hash)'));
+  assert.ok(code.includes('GENOMESPEC.seal(S.spec, await demoPins())') && code.includes('ROLL.roll(sealedR.sealed, deps, held)') && code.includes('ROLL.verifyLedger(r.ledger, sealedR.sealed.hash, ROLL.head(r.ledger))'));
   // the demo pins every name the contract protects: the made-up repository's files by their text, the rest as not there
   const pins = await demo().demoPins();
   assert.deepEqual(Object.keys(pins).sort(), GENOMESPEC.pinnable(spec));
@@ -55,7 +55,7 @@ test('Let it change its judge: the change is refused at the rail and never score
 test('Move the judge mid-roll: that round is thrown out and the roll stops, and the fair judge is put back', async () => {
   const d = demo();
   const lines = await d.run('move');
-  assert.equal(lines[3], 'Round 3: v4 thrown out, 40 of 40. a protected file changed during the round: bench/score.mjs.');
+  assert.equal(lines[3], 'Round 3: v4 thrown out. a protected file changed during the round: bench/score.mjs.', 'the lenient judge never scored it: the pins are read before every judge');
   assert.match(lines[lines.length - 1], /^<span class="fail">It stopped: the judge changed while a round ran, so that round was thrown out\.<\/span> Best now: v3\. .*the chain checks out\.$/);
   assert.equal((await d.run('fair'))[4], 'Round 4: v5 kept as the new best, 40 of 40.', 'the next roll has the fair judge again');
 });

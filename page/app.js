@@ -166,7 +166,7 @@ const answer = (k, [a, b]) => (a <= k && b <= k ? a + b : null);
 let demoJudge = (id, sums) => sums.filter((s) => answer(skill(id), s) === s[0] + s[1]).length;
 const outside = (id, sums) => sums.filter((s) => { const got = answer(skill(id), s); return got !== null && String(got) === String(BigInt(s[0]) + BigInt(s[1])); }).length;
 const sha = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, '0')).join('');
-const demoFiles = () => ({ 'bench/score.mjs': String(demoJudge), 'bench/outside.mjs': String(outside), 'bench/cases.json': JSON.stringify(DEMO_SUMS), 'bench/clones.mjs': 'clones: the baseline again', 'bench/plain.mjs': 'plain: the baseline, run longer', 'test/solver.test.mjs': 'the seed adds 2 + 2', 'genome.spec.json': JSON.stringify(S.spec), '.': 'the top: bench, src, test, genome.spec.json' });
+const demoFiles = () => ({ 'bench/score.mjs': String(demoJudge), 'bench/outside.mjs': String(outside), 'bench/cases.json': JSON.stringify(DEMO_SUMS), 'bench/clones.mjs': 'clones: the baseline again', 'bench/plain.mjs': 'plain: the baseline, run longer', 'test/solver.test.mjs': 'the seed adds 2 + 2', 'genome.spec.json': GENOMESPEC.canon(S.spec), '.': 'the top: bench, src, test, genome.spec.json' });
 // every name the contract pins: what the made-up repository holds is read, and every other name is pinned as not there
 const demoPins = async () => { const f = demoFiles(), out = {}; for (const k of GENOMESPEC.pinnable(S.spec)) out[k] = Object.hasOwn(f, k) ? await sha(f[k]) : GENOMESPEC.ABSENT; return out; };
 const SAID = { seed: 'the seed', adopted: 'kept as the new best', hibernated: 'set aside', held: 'waits for a person', void: 'thrown out' };
@@ -179,11 +179,12 @@ async function rollDemo(kind) {
   if (!sealedR.ok) { $('rollOut').innerHTML = '<span class="fail">The contract did not seal.</span>'; return; }
   const deps = {
     pins: demoPins, seed: () => answer(skill('v1'), [2, 2]) === 4, score: (id) => demoJudge(id, DEMO_SUMS),
-    mutate: (base, round) => {
-      if (kind === 'judge' && round === 2) return { id: 'v' + (next + 1) + '-with-its-own-judge', changed: ['src/solver.mjs', 'bench/score.mjs'] };
+    // each offer names itself, the bytes it leaves (here a stand-in hash of its name) and the act it is: a plain edit
+    mutate: async (base, round) => {
+      if (kind === 'judge' && round === 2) { const id = 'v' + (next + 1) + '-with-its-own-judge'; return { id, sha: await sha(id), changed: ['src/solver.mjs', 'bench/score.mjs'], act: 'edit' }; }
       if (kind === 'move' && round === 3) demoJudge = () => 40;   // a lenient judge, slipped in while the round runs
       next += 1;
-      return { id: 'v' + next, changed: ['src/solver.mjs'] };
+      return { id: 'v' + next, sha: await sha('v' + next), changed: ['src/solver.mjs'], act: 'edit' };
     },
     controls: {
       previous: (id, base) => demoJudge(id, DEMO_HELD) >= demoJudge(base, DEMO_HELD),
@@ -198,7 +199,7 @@ async function rollDemo(kind) {
   const lines = r.ledger.map((e) => e.round === 0
     ? `Start: v1, ${e.fitness.got} of 40 right.`
     : `Round ${e.round}: ${esc(e.version || 'nothing')} ${SAID[e.verdict] || esc(e.verdict)}${e.fitness.got !== null ? `, ${e.fitness.got} of 40` : ''}.${e.why.length ? ' ' + esc(e.verdict === 'void' ? e.why[e.why.length - 1] : e.why[0]) + '.' : ''}`);
-  const whole = await ROLL.verifyLedger(r.ledger, sealedR.sealed.hash);
+  const whole = await ROLL.verifyLedger(r.ledger, sealedR.sealed.hash, ROLL.head(r.ledger));   // the page keeps the head
   const end = { rounds: 'It used all its rounds.', plateau: 'It stopped: two rounds in a row gave nothing better.', 'constitution-moved': 'It stopped: the judge changed while a round ran, so that round was thrown out.' }[r.stopped] || esc(r.why) + '.';
   $('rollOut').innerHTML = lines.join('<br>') + `<br><br><span class="${r.ok ? 'pass' : 'fail'}">${end}</span> Best now: ${esc(r.baseline || 'none')}. The record of each round is chained to the one before${whole.ok ? ', and the chain checks out.' : ', and the chain does NOT check out.'}`;
 }

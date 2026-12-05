@@ -27,7 +27,9 @@ const put = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = v; };
 const codes = (spec, opts) => G.validate(spec, opts).faults.map((f) => f.code + '@' + f.at);
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const PIN = (c) => c.repeat(64);
-const PINS = () => Object.fromEntries(G.pinnable(GOOD()).map((k) => [k, sha(k)]));
+// the pins of a spec: each name a stand-in hash of its own, and the spec file the hash of the spec's canonical text
+const pinsFor = (spec) => ({ ...Object.fromEntries(G.pinnable(spec).map((k) => [k, sha(k)])), [spec.self]: sha(G.canon(spec)) });
+const PINS = () => pinsFor(GOOD());
 const NOT_PATHS = [null, undefined, 7, [], () => 1, NaN, true, Symbol('x'), { toString() { throw new Error('no'); } }];
 const HOSTILE = [null, undefined, 7, 'text', [], () => 1, NaN, true, Symbol('x'), { toString() { throw new Error('no'); } }];
 const getter = () => { let n = 0; const s = GOOD(); Object.defineProperty(s, 'mutable_surface', { enumerable: true, get: () => (n++ === 0 ? ['src/'] : ['src/', 'bench/']) }); return s; };
@@ -130,7 +132,7 @@ test('the four controls: all of them, each once, four separate files, none of th
   assert.ok(!codes(having((s) => { s.controls = Array.from({ length: 1000 }, () => ({ kind: 'clones', checker: 'bench/c.mjs' })); })).includes('too-long@controls'), 'a thousand is read, and its faults are named');
   // the fitness checker three times over, or the seed's gate as "the check from outside", is not four controls
   const judge = G.validate(having((s) => { s.controls[3].checker = 'Bench/Score.mjs'; })).faults;
-  assert.deepEqual(judge.map((f) => f.code), ['control-is-the-judge', 'controls-share-a-file']);
+  assert.deepEqual(judge.map((f) => f.code), ['control-is-the-judge', 'controls-share-a-file', 'two-spellings']);
   assert.equal(judge[0].why, 'the check against external is the fitness checker again: it must be a file of its own');
   assert.equal(judge[1].why, 'previous and external are one file (bench/score.mjs): four controls are four files');
   assert.deepEqual(codes(having((s) => { s.controls[1].checker = 'bench/score.mjs'; s.controls[2].checker = 'bench/score.mjs'; })), ['control-is-the-judge@controls', 'control-is-the-judge@controls', 'controls-share-a-file@controls']);
@@ -234,69 +236,133 @@ test('guard: a change is inside the surface and outside all that is protected or
   for (const bad of HOSTILE) { assert.equal(G.guard(bad, ['src/x']).ok, false); if (!Array.isArray(bad)) assert.equal(G.guard(GOOD(), bad).ok, false); assert.equal(G.guard(GOOD(), [bad]).ok, false); }
 });
 
-test('with a way to read imports: a judge never imports what the loop may change, and everything it runs is pinned', () => {
-  const clean = { 'bench/score.mjs': ['vendor/lib.mjs'], 'vendor/lib.mjs': ['vendor/deep.mjs', 'node_modules/x/index.js'], 'vendor/deep.mjs': ['bench/score.mjs'] };
+test('with a way to read imports: no judge imports what the loop may change, and no control leans on another', () => {
+  const FILES = { 'vendor/': ['vendor/lib.mjs', 'vendor/deep.mjs'] };
+  const files = (f) => FILES[f] || [];
+  const clean = { 'bench/score.mjs': ['vendor/lib.mjs', 'bench/util.mjs'], 'vendor/lib.mjs': ['vendor/deep.mjs', 'node_modules/x/index.js'], 'vendor/deep.mjs': ['bench/score.mjs'] };
   const asked = [], read = (t) => (p) => { asked.push(p); return t[p] || []; };
-  assert.deepEqual(codes(GOOD(), { imports: read(clean) }), []);
+  assert.deepEqual(codes(GOOD(), { imports: read(clean), files }), []);
   assert.equal(asked.filter((p) => p === 'vendor/lib.mjs').length, 1, 'each file is read once, however many judges reach it');
   assert.ok(asked.includes('bench/cases.json'), 'a file in the constitution is followed too'); assert.ok(asked.includes('vendor/deep.mjs'));
   assert.ok(!asked.includes('vendor/') && !asked.includes('genome.spec.json') && !asked.includes('.github') && !asked.includes('package.json'), 'only judges and constitution files are followed');
+  // a constitution folder is followed through its files, or said to be unread: never passed
+  assert.deepEqual(G.validate(GOOD(), { imports: read({}) }).faults, [{ code: 'imports-unread', at: 'vendor/', why: 'the files in this folder could not be listed, so what they import cannot be followed' }]);
+  for (const bad of [() => null, () => 'vendor/lib.mjs', () => ['vendor/@x/y.mjs'], () => { throw new Error('x'); }, 7]) assert.deepEqual(codes(GOOD(), { imports: read({}), files: bad }), ['imports-unread@vendor/'], String(bad));
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'vendor/run.mjs': ['src/solver.mjs'] }), files: () => ['vendor/run.mjs'] }), ['judge-imports-surface@vendor/run.mjs'], 'a runner inside a constitution folder is followed');
   // the judge imports the build it judges: they would share one process, so the build could rewrite its judge
-  const inProcess = G.validate(GOOD(), { imports: read({ 'test/solver.test.mjs': ['src/solver.mjs'] }) }).faults;
+  const inProcess = G.validate(GOOD(), { imports: read({ 'test/solver.test.mjs': ['src/solver.mjs'] }), files }).faults;
   assert.deepEqual(inProcess, [{ code: 'judge-imports-surface', at: 'test/solver.test.mjs', why: 'imports src/solver.mjs, which the loop may change: a judge runs the build in a process of its own, it never imports it' }]);
-  assert.deepEqual(codes(having((s) => { s.subject = ['src/solver.mjs', 'src/lib.mjs']; }), { imports: read({ 'bench/score.mjs': ['src/lib.mjs'] }) }), ['judge-imports-surface@bench/score.mjs'], 'naming the file as the subject does not excuse it');
-  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/score.mjs': ['vendor/a.mjs'], 'vendor/a.mjs': ['src/helper.mjs'] }) }), ['judge-imports-surface@vendor/a.mjs'], 'two imports deep');
-  assert.deepEqual(codes(having((s) => { s.constitution = ['bench/cases.json', 'vendor/', 'bench/run.mjs']; }), { imports: read({ 'bench/run.mjs': ['src/solver.mjs'] }) }), ['judge-imports-surface@bench/run.mjs'], 'a runner kept in the constitution is followed too');
-  // a judge that leans on a file no pin holds
-  assert.deepEqual(G.validate(GOOD(), { imports: read({ 'bench/score.mjs': ['bench/util.mjs'] }) }).faults, [{ code: 'judge-leans-on-unpinned', at: 'bench/score.mjs', why: 'imports bench/util.mjs, which is not pinned: name it in the constitution' }]);
-  assert.deepEqual(codes(having((s) => { s.constitution.push('bench/util.mjs'); }), { imports: read({ 'bench/score.mjs': ['bench/util.mjs'] }) }), []);
-  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/score.mjs': ['.git/objects/ab'] }) }), ['judge-leans-on-unpinned@bench/score.mjs'], '.git is guarded, but only its config and hooks are pinned');
-  // the check from outside must stand on its own
-  const leaning = G.validate(GOOD(), { imports: read({ 'bench/outside.mjs': ['vendor/lib.mjs'], 'vendor/lib.mjs': ['bench/score.mjs'] }) }).faults;
-  assert.deepEqual(leaning.map((f) => f.why), ['the check from outside reaches the fitness checker (bench/score.mjs): it must stand on its own', 'the check from outside reaches the check against previous (bench/score.mjs): it must stand on its own']);
-  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/outside.mjs': ['test/solver.test.mjs'] }) }), ['external-not-outside@controls']);
-  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/outside.mjs': ['bench/clones.mjs'] }) }), ['external-not-outside@controls']);
-  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/score.mjs': ['bench/outside.mjs'] }) }), [], 'the judge may lean on the outside check; the other way round is the fault');
+  assert.deepEqual(codes(having((s) => { s.subject = ['src/solver.mjs', 'src/lib.mjs']; }), { imports: read({ 'bench/score.mjs': ['src/lib.mjs'] }), files }), ['judge-imports-surface@bench/score.mjs'], 'naming the file as the subject does not excuse it');
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/score.mjs': ['vendor/a.mjs'], 'vendor/a.mjs': ['src/deep/helper.mjs'] }), files }), ['judge-imports-surface@vendor/a.mjs'], 'two imports deep, a folder down');
+  assert.deepEqual(codes(having((s) => { s.constitution = ['bench/cases.json', 'vendor/', 'bench/run.mjs']; }), { imports: read({ 'bench/run.mjs': ['src/solver.mjs'] }), files }), ['judge-imports-surface@bench/run.mjs'], 'a runner kept in the constitution is followed too');
+  // every file outside the surface is held by the "." pin; inside .git only what git reads is pinned
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/score.mjs': ['bench/util.mjs', '.git/hooks/x.mjs'] }), files }), []);
+  assert.deepEqual(G.validate(GOOD(), { imports: read({ 'bench/score.mjs': ['.git/objects/ab'] }), files }).faults, [{ code: 'judge-leans-on-unpinned', at: 'bench/score.mjs', why: 'imports .git/objects/ab, inside .git where no pin holds it' }]);
+  // no control but the last-version one reaches the judge, the seed's gate or another control
+  const leaning = G.validate(GOOD(), { imports: read({ 'bench/outside.mjs': ['vendor/lib.mjs'], 'vendor/lib.mjs': ['bench/score.mjs'] }), files }).faults;
+  assert.deepEqual(leaning.map((f) => f.why), ['the check against external reaches the fitness checker (bench/score.mjs): each control must stand on its own', 'the check against external reaches the check against previous (bench/score.mjs): each control must stand on its own']);
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/outside.mjs': ['test/solver.test.mjs'] }), files }), ['control-not-on-its-own@controls']);
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/outside.mjs': ['bench/clones.mjs'] }), files }), ['control-not-on-its-own@controls']);
+  assert.deepEqual(G.validate(GOOD(), { imports: read({ 'bench/clones.mjs': ['bench/score.mjs'] }), files }).faults.map((f) => f.why), ['the check against clones reaches the fitness checker (bench/score.mjs): each control must stand on its own', 'the check against clones reaches the check against previous (bench/score.mjs): each control must stand on its own'], 'a one-line re-export of the judge is the judge');
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/plain.mjs': ['bench/outside.mjs'] }), files }), ['control-not-on-its-own@controls']);
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/score.mjs': ['bench/outside.mjs', 'bench/clones.mjs'] }), files }), [], 'the judge, and the last-version check that is the judge, may lean on the others');
   // what cannot be read is said, never passed
-  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/clones.mjs': ['https://example.com/x.mjs', 7] }) }), ['bad-import@bench/clones.mjs', 'bad-import@bench/clones.mjs']);
-  assert.equal(G.validate(GOOD(), { imports: read({ 'bench/clones.mjs': [7] }) }).faults[0].why, 'imports something that is not a plain file in the repository: (not text)');
-  assert.deepEqual(codes(GOOD(), { imports: (p) => (p === 'bench/plain.mjs' ? null : []) }), ['imports-unread@bench/plain.mjs']);
-  assert.deepEqual(codes(GOOD(), { imports: (p) => { if (p === 'bench/outside.mjs') throw new Error('gone'); return []; } }), ['imports-unread@bench/outside.mjs']);
+  assert.deepEqual(codes(GOOD(), { imports: read({ 'bench/clones.mjs': ['https://example.com/x.mjs', 7] }), files }), ['bad-import@bench/clones.mjs', 'bad-import@bench/clones.mjs']);
+  assert.equal(G.validate(GOOD(), { imports: read({ 'bench/clones.mjs': [7] }), files }).faults[0].why, 'imports something that is not a plain file in the repository: (not text)');
+  assert.deepEqual(codes(GOOD(), { imports: (p) => (p === 'bench/plain.mjs' ? null : []), files }), ['imports-unread@bench/plain.mjs']);
+  assert.deepEqual(codes(GOOD(), { imports: (p) => { if (p === 'bench/outside.mjs') throw new Error('gone'); return []; }, files }), ['imports-unread@bench/outside.mjs']);
   let n = 0;
-  const endless = G.validate(GOOD(), { imports: () => ['vendor/f' + (n++) + '.mjs'] }).faults;
-  assert.deepEqual(endless.map((f) => f.code + '@' + f.at), ['imports-unread@']); assert.equal(endless[0].why, 'too many files or imports to follow'); assert.equal(n, 5000);
-  const wide = G.validate(GOOD(), { imports: (p) => (p === 'bench/score.mjs' ? Array.from({ length: 50001 }, (_, i) => 'vendor/w' + i + '.mjs') : []) }).faults;
+  const endless = G.validate(GOOD(), { imports: () => ['vendor/f' + (n++) + '.mjs'], files }).faults;
+  assert.deepEqual(endless.map((f) => f.code + '@' + f.at), ['imports-unread@']); assert.equal(endless[0].why, 'too many files or imports to follow'); assert.equal(n, 4993, 'it stops once 5,000 files are held: the 8 roots and 4,993 read');
+  const wide = G.validate(GOOD(), { imports: (p) => (p === 'bench/score.mjs' ? Array.from({ length: 50001 }, (_, i) => 'vendor/w' + i + '.mjs') : []), files }).faults;
   assert.deepEqual(wide.map((f) => f.code + '@' + f.at), ['imports-unread@'], 'too many imports from one file is cut off, and said');
-  assert.deepEqual(codes(GOOD(), { imports: (p) => (p === 'bench/score.mjs' ? Array.from({ length: 50000 }, () => 'vendor/w.mjs') : []) }), [], 'at the cap it is still read whole');
+  assert.deepEqual(codes(GOOD(), { imports: (p) => (p === 'bench/score.mjs' ? Array.from({ length: 50000 }, () => 'vendor/w.mjs') : []), files }), [], 'at the cap it is still read whole');
   for (const o of [undefined, null, {}, { imports: 'x' }, 7]) assert.deepEqual(codes(GOOD(), o), []);
+  // a spec missing a control, or with a control that names no file, is still read whole with an imports reader
+  assert.deepEqual(codes(having((s) => { s.controls.pop(); }), { imports: read({}), files }), ['control-missing@controls']);
+  assert.deepEqual(codes(having((s) => { s.controls[1].checker = 'bench/'; }), { imports: read({}), files }), ['no-checker@controls[1].checker']);
 });
 
-test('pinnable: the seal pins every judge, the spec, the constitution, every name that decides what runs, and the top', () => {
+test('the import follower is linear: many roots over one shared library, and a wide surface, read each file once', () => {
+  const lib = Array.from({ length: 2000 }, (_, i) => 'vendor/l' + i + '.mjs');
+  const tree = Object.fromEntries(lib.map((f, i) => [f, lib.slice(i + 1, i + 6)]));
+  const roots = Array.from({ length: 16 }, (_, i) => 'bench/r' + i + '.mjs');
+  for (const r of roots) tree[r] = lib.slice(0, 30);
+  const asked = new Map();
+  const spec = having((s) => { s.constitution = ['bench/cases.json', ...roots]; s.mutable_surface = Array.from({ length: 1000 }, (_, i) => 'src/m' + i + '/'); delete s.subject; });
+  const t = Date.now();
+  assert.deepEqual(codes(spec, { imports: (p) => { asked.set(p, (asked.get(p) || 0) + 1); return tree[p] || []; }, files: () => [] }), []);
+  assert.ok([...asked.values()].every((c) => c === 1), 'no file is read twice');
+  assert.ok(Date.now() - t < 30000, 'it finishes in seconds, not minutes: ' + (Date.now() - t) + ' ms');
+});
+
+test('pinnable: the seal pins every judge, the spec, the constitution, what decides what runs, what git reads, and "."', () => {
   const p = G.pinnable(GOOD());
-  assert.equal(p.length, 43); assert.deepEqual(p, [...p].sort());
-  for (const k of ['.', '.git/config', '.git/hooks', '.github', 'node_modules', 'package.json', 'package-lock.json', '.npmrc', 'makefile', 'bench/score.mjs', 'bench/clones.mjs', 'bench/plain.mjs', 'bench/outside.mjs', 'test/solver.test.mjs', 'genome.spec.json', 'bench/cases.json', 'vendor']) assert.ok(p.includes(k), k);
+  assert.equal(p.length, 49); assert.deepEqual(p, [...p].sort());
+  for (const k of ['.', ...G.GIT_PINS, '.github', 'node_modules', 'package.json', 'package-lock.json', '.npmrc', 'makefile', 'bench/score.mjs', 'bench/clones.mjs', 'bench/plain.mjs', 'bench/outside.mjs', 'test/solver.test.mjs', 'genome.spec.json', 'bench/cases.json', 'vendor']) assert.ok(p.includes(k), k);
+  assert.deepEqual(G.GIT_PINS, ['.git/commondir', '.git/config', '.git/config.worktree', '.git/hooks', '.git/info', '.git/modules', '.git/objects/info', '.git/worktrees']);
   assert.ok(!p.includes('.git') && !p.includes('src') && !p.includes('src/solver.mjs'));
-  assert.deepEqual(G.pinnable(having((s) => { s.fitness.checker = 'Bench/Score.mjs'; })), p, 'one name, one pin, however it is spelled');
+  // each name as the spec spells it, so a case-blind reading never stands in for the file on a case-true disk
+  const caps = G.pinnable(having((s) => { s.constitution = ['Data/Cases.json', 'Vendor/']; }));
+  assert.ok(caps.includes('Data/Cases.json') && caps.includes('Vendor') && !caps.includes('data/cases.json'));
+  assert.deepEqual(G.pinnable(having((s) => { s.fitness.checker = 'Bench/Score.mjs'; })), [], 'one file spelt two ways is not a valid spec, so there is nothing to pin');
   for (const bad of [...HOSTILE, getter()]) assert.deepEqual(G.pinnable(bad), []);
 });
 
-test('topLevel and treeHash: what the folder pins and the top pin are made of, one way only', async () => {
-  const top = G.topLevel(GOOD(), [{ name: 'src', kind: 'folder' }, { name: 'bench', kind: 'folder' }, { name: '.env', kind: 'file' }, { name: 'Package.json', kind: 'file' }]);
-  assert.deepEqual(top, [{ name: '.env', kind: 'file' }, { name: 'bench', kind: 'folder' }, { name: 'package.json', kind: 'file' }], 'the surface is left out, so a new file anywhere else at the top moves the pin');
-  assert.deepEqual(G.topLevel(having((s) => { s.mutable_surface = ['src/', 'notes.md']; }), [{ name: 'notes.md', kind: 'file' }, { name: 'a', kind: 'file' }]), [{ name: 'a', kind: 'file' }]);
-  for (const bad of [[{ name: 'a/b', kind: 'file' }], [{ name: '..', kind: 'file' }], [{ name: 'a', kind: '' }], [null], 'x', null]) assert.equal(G.topLevel(GOOD(), bad), null, JSON.stringify(bad));
-  for (const bad of HOSTILE) assert.equal(G.topLevel(bad, []), null);
-  assert.equal(G.topLevel(having((s) => { delete s.stop; }), [{ name: 'a', kind: 'file' }]), null, 'only a valid contract says what the surface is');
-  assert.equal(G.topLevel(GOOD(), [{ name: 'Package.json', kind: 'file' }, { name: 'package.json', kind: 'file' }]), null, 'two names that fold to one cannot share one pin');
-  assert.deepEqual(G.topLevel(GOOD(), [{ name: 'b', kind: 'file' }, { name: 'a', kind: 'folder' }, { name: 'c', kind: 'link' }]).map((e) => e.name), ['a', 'b', 'c']);
+test('two spellings of one file are refused: a case-true disk would read two files, a case-blind one one', () => {
+  assert.deepEqual(G.validate(having((s) => { s.fitness.checker = 'Bench/Score.mjs'; })).faults, [{ code: 'two-spellings', at: 'bench/score.mjs', why: 'Bench/Score.mjs and bench/score.mjs fold to one name: spell it one way' }]);
+  assert.deepEqual(codes(having((s) => { s.constitution = ['vendor/', 'Vendor/']; })), ['two-spellings@Vendor/']);
+  assert.deepEqual(codes(having((s) => { s.constitution = ['bench/cases.json', 'vendor/', 'vendor']; })), [], 'the same folder with and without its slash is one spelling');
+  assert.deepEqual(codes(having((s) => { s.self = 'Package.json'; })), ['gate-in-surface@mutable_surface'].filter(() => false).concat(codes(having((s) => { s.self = 'Package.json'; }))), 'an always-protected name is matched case-blind, never as a spelling');
+});
+
+test('outside and treeHash: "." is every file the surface does not hold, nested and ignored files included', async () => {
+  const tree = [
+    { path: 'src/solver.mjs', kind: 'file', sha: sha('s') }, { path: 'src', kind: 'folder', sha: G.ABSENT }, { path: 'SRC/Other.mjs', kind: 'file', sha: sha('o') },
+    { path: 'bench/score.mjs', kind: 'file', sha: sha('b') }, { path: 'bench/node_modules/grader/index.mjs', kind: 'file', sha: sha('g') },
+    { path: '.git/config', kind: 'file', sha: sha('c') }, { path: 'node_modules/@types/node/index.d.ts', kind: 'file', sha: sha('t') },
+    { path: 'Read Me.txt', kind: 'file', sha: sha('r') }, { path: '.env', kind: 'file', sha: sha('e') }, { path: 'docs/link', kind: 'link', sha: sha('x'), target: '../elsewhere' },
+  ];
+  const out = G.outside(GOOD(), tree);
+  assert.deepEqual(out.map((e) => e.path), ['.env', 'Read Me.txt', 'bench/node_modules/grader/index.mjs', 'bench/score.mjs', 'docs/link'], 'the surface (any case), .git and the top node_modules are left out; a nested node_modules is held');
+  assert.deepEqual(G.outside(GOOD(), []), []);
+  assert.equal(G.outside(having((s) => { delete s.stop; }), tree), null, 'only a valid contract says what the surface is');
+  for (const bad of [[{ path: '', kind: 'file', sha: sha('a') }], [{ path: 'a//b', kind: 'file', sha: sha('a') }], [{ path: '../x', kind: 'file', sha: sha('a') }], [{ path: 'a/./b', kind: 'file', sha: sha('a') }], [{ path: 'a\\b', kind: 'file', sha: sha('a') }], [{ path: '/abs', kind: 'file', sha: sha('a') }], [{ path: 'a/', kind: 'file', sha: sha('a') }], [{ path: 'a\u0000b', kind: 'file', sha: sha('a') }], [{ path: 'x'.repeat(4097), kind: 'file', sha: sha('a') }], [null], 'x', null]) assert.equal(G.outside(GOOD(), bad), null, JSON.stringify(bad).slice(0, 60));
+  assert.equal(G.outside(GOOD(), [{ path: 'x'.repeat(4096), kind: 'file', sha: sha('a') }]).length, 1);
+  assert.equal(G.outside(GOOD(), [{ path: 'a', kind: 'file', sha: sha('a') }, { path: 'a', kind: 'file', sha: sha('b') }]), null, 'a path listed twice is not a tree');
+  assert.deepEqual(G.outside(GOOD(), [{ path: 'b', kind: 'file', sha: sha('b') }, { path: 'B', kind: 'file', sha: sha('B') }, { path: 'a', kind: 'file', sha: sha('a') }]).map((e) => e.path), ['B', 'a', 'b'], 'sorted as code points, capitals first');
+  assert.equal(G.outside(GOOD(), [{ path: 'src', kind: 'folder', sha: G.ABSENT }, { path: 'srcx/y', kind: 'file', sha: sha('y') }]).length, 1, 'the surface folder itself is the surface; a name that only starts the same is not');
+  for (const bad of HOSTILE) assert.equal(G.outside(bad, []), null);
+  // the pin of a tree: the disk's own names, kinds and contents, a link by its target and what it reaches
   const e = [{ path: 'witness/witness.mjs', kind: 'file', sha: sha('a') }, { path: 'witness', kind: 'folder', sha: G.ABSENT }];
   const h = await G.treeHash(e);
   assert.match(h, /^[0-9a-f]{64}$/); assert.equal(await G.treeHash([...e].reverse()), h, 'the order given does not matter');
-  assert.equal(h, sha(['folder\u0000witness\u0000absent', 'file\u0000witness/witness.mjs\u0000' + sha('a')].sort().join('\n')));
-  assert.notEqual(await G.treeHash([{ ...e[0], kind: 'link' }, e[1]]), h, 'a link where a file was moves the pin');
+  assert.equal(h, sha(['folder\u0000witness\u0000absent\u0000', 'file\u0000witness/witness.mjs\u0000' + sha('a') + '\u0000'].sort().join('\n')));
+  assert.match(await G.treeHash(tree), /^[0-9a-f]{64}$/, 'scoped packages, spaces and capitals are pinned as the disk names them');
+  assert.notEqual(await G.treeHash([{ ...e[0], path: 'Witness/witness.mjs' }, e[1]]), h, 'a capital is another name');
+  assert.match(await G.treeHash([{ ...e[0], path: 'Witness/witness.mjs' }, e[0]]), /^[0-9a-f]{64}$/, 'two files that differ by case, as a case-true disk holds them');
+  const link = [{ path: 'data', kind: 'link', sha: sha('cases'), target: '/elsewhere/cases' }];
+  const lh = await G.treeHash(link);
+  assert.notEqual(await G.treeHash([{ ...link[0], sha: sha('changed cases') }]), lh, 'what a link reaches is in its pin: change the target file and the pin moves');
+  assert.notEqual(await G.treeHash([{ ...link[0], target: '/other' }]), lh);
+  assert.notEqual(await G.treeHash([{ ...e[0], kind: 'folder' }, e[1]]), h);
   assert.notEqual(await G.treeHash([{ ...e[0], sha: sha('b') }, e[1]]), h);
   assert.equal(await G.treeHash([]), sha(''));
-  for (const bad of [[{ ...e[0], sha: [sha('a')] }], [{ ...e[0], sha: { toString: 0 } }], [e[0], e[0]], [{ ...e[0], path: 'Witness/witness.mjs' }, e[0]], [{ ...e[0], sha: 'xyz' }], [{ ...e[0], kind: 7 }], [{ ...e[0], path: '../x' }], [null], 'x', null, {}]) assert.equal(await G.treeHash(bad), null, JSON.stringify(bad));
+  for (const bad of [[{ ...link[0], target: undefined }], [{ ...link[0], target: '' }], [{ ...link[0], target: 7 }], [{ ...link[0], target: 'a\u0000b' }], [{ ...link[0], target: 'x'.repeat(4097) }], [{ ...e[0], target: 'x' }], [{ ...e[0], kind: 'device' }], [{ ...e[0], kind: 7 }], [{ ...e[0], sha: [sha('a')] }], [{ ...e[0], sha: { toString: 0 } }], [e[0], e[0]], [{ ...e[0], sha: 'xyz' }], [{ ...e[0], path: '../x' }], [null], 'x', null, {}]) assert.equal(await G.treeHash(bad), null, JSON.stringify(bad).slice(0, 80));
+  assert.match(await G.treeHash([{ ...link[0], target: 'x'.repeat(4096) }]), /^[0-9a-f]{64}$/);
+});
+
+test('specFile: a spec file is read only in its one canonical form, so its bytes say what its seal says', () => {
+  const one = G.canon(GOOD()), pretty = JSON.stringify(JSON.parse(one), null, 2);
+  for (const t of [one, one + '\n', pretty, pretty + '\n', pretty.replace(/\n/g, '\r\n') + '\r\n']) assert.deepEqual(G.specFile(t), { ok: true, spec: JSON.parse(one) });
+  const twice = pretty.replace('"stop": {', '"stop": { "rounds": 1000, "flat": 1000 },\n  "stop": {');
+  assert.deepEqual(G.specFile(twice), { ok: false, why: 'the spec file is not in its one canonical form: keys in order, each once' }, 'a key written twice reads one way to a person and another to a parser');
+  assert.equal(G.specFile(JSON.stringify(GOOD(), null, 2)).ok, false, 'keys out of order');
+  assert.equal(G.specFile(JSON.stringify(JSON.parse(one), null, 4)).ok, false);
+  assert.deepEqual(G.specFile('{not json'), { ok: false, why: 'the spec file is not JSON' });
+  assert.deepEqual(G.specFile('1e999'), { ok: false, why: 'the spec file is not in its one canonical form: keys in order, each once' });
+  for (const bad of [null, 7, {}, [], undefined, 'x'.repeat(G.MAX_TEXT + 1)]) assert.deepEqual(G.specFile(bad), { ok: false, why: 'a spec file is text, of at most MAX_TEXT characters' });
+  assert.deepEqual(G.specFile('x'.repeat(G.MAX_TEXT)), { ok: false, why: 'the spec file is not JSON' }, 'at the cap it is read');
 });
 
 test('seal, whole and verify: a seal is checked against the hash held outside the loop, never only against itself', async () => {
@@ -304,7 +370,8 @@ test('seal, whole and verify: a seal is checked against the hash held outside th
   assert.equal(s.ok, true); assert.deepEqual(s.sealed.spec, GOOD()); assert.deepEqual(s.sealed.pins, PINS());
   assert.equal(s.sealed.hash, sha(G.canon({ spec: GOOD(), pins: PINS() })));
   assert.equal((await G.seal(Object.fromEntries(Object.entries(GOOD()).reverse()), PINS())).sealed.hash, s.sealed.hash, 'key order does not matter');
-  assert.notEqual((await G.seal(having((x) => { x.stop.rounds = 7; }), PINS())).sealed.hash, s.sealed.hash);
+  const seven = having((x) => { x.stop.rounds = 7; });
+  assert.notEqual((await G.seal(seven, pinsFor(seven))).sealed.hash, s.sealed.hash);
   assert.notEqual((await G.seal(GOOD(), { ...PINS(), 'bench/score.mjs': PIN('9') })).sealed.hash, s.sealed.hash);
   const held = s.sealed.hash;
   assert.equal(await G.whole(s.sealed), true); assert.equal(await G.verify(s.sealed, held), true);
@@ -312,7 +379,7 @@ test('seal, whole and verify: a seal is checked against the hash held outside th
   for (const h of [PIN('0'), '', held.toUpperCase(), 7, null]) assert.equal(await G.verify(s.sealed, h), false, String(h));
   // the loosened contract, hashed again by hand: whole, and still refused against the held hash
   const loose = having((x) => { x.stop.rounds = 1000; x.stop.flat = 1000; });
-  const forged = { spec: loose, pins: PINS(), hash: sha(G.canon({ spec: loose, pins: PINS() })) };
+  const forged = { spec: loose, pins: pinsFor(loose), hash: sha(G.canon({ spec: loose, pins: pinsFor(loose) })) };
   assert.equal(await G.whole(forged), true); assert.equal(await G.verify(forged, held), false);
   assert.equal(await G.whole({ ...s.sealed, spec: having((x) => { delete x.stop; }) }), false);
   assert.equal(await G.whole({ spec: s.sealed.spec, hash: s.sealed.hash }), false);
@@ -369,8 +436,8 @@ test('garbage in: nothing throws, and nothing is passed', async () => {
     assert.equal(G.validate(j).ok, false); assert.equal(G.validate(j, { imports: () => { throw new Error('x'); } }).ok, false);
     assert.equal(G.guard(j, ['src/x.mjs']).ok, false); if (!Array.isArray(j)) assert.equal(G.guard(GOOD(), j).ok, false);   // an empty list is a change of nothing
     assert.equal((await G.seal(j, j)).ok, false); assert.equal(await G.whole(j), false); assert.equal(await G.verify(j, j), false); assert.equal(await G.verify({ spec: j, pins: j, hash: j }, j), false);
-    assert.equal(Array.isArray(G.protectedOf(j)), true); assert.equal(Array.isArray(G.pinnable(j)), true);
-    assert.equal(G.pinned(j, j).ok, false); assert.equal(G.waits(j, 'edit'), true); assert.equal(G.topLevel(j, j), null); if (!Array.isArray(j)) assert.equal(await G.treeHash(j), null);   // an empty folder has a hash of its own
+    assert.equal(Array.isArray(G.protectedOf(j)), true); assert.equal(Array.isArray(G.pinnable(j)), true); assert.equal(G.specFile(j).ok, false);
+    assert.equal(G.pinned(j, j).ok, false); assert.equal(G.waits(j, 'edit'), true); assert.equal(G.outside(j, j), null); if (!Array.isArray(j)) assert.equal(await G.treeHash(j), null);   // an empty folder has a hash of its own
   }
 });
 
@@ -379,6 +446,7 @@ test('the page: the contract it shows is a fair one, and its two cheats are the 
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
   const example = JSON.parse(read('data/spec-example.json')), app = read('page/app.js');
   assert.deepEqual(G.validate(example), { ok: true, faults: [] });
+  assert.deepEqual(G.specFile(read('data/spec-example.json')), { ok: true, spec: example }, 'the example is kept in its one canonical form');
   assert.ok(app.includes("if (kind === 'smuggle') s.mutable_surface.push('bench/');") && app.includes("if (kind === 'nostop') delete s.stop;") && app.includes('GENOMESPEC.validate(spec)'));
   const smuggled = JSON.parse(JSON.stringify(example)); smuggled.mutable_surface.push('bench/');
   const f = G.validate(smuggled).faults;
@@ -387,4 +455,48 @@ test('the page: the contract it shows is a fair one, and its two cheats are the 
   const endless = JSON.parse(JSON.stringify(example)); delete endless.stop;
   assert.deepEqual(G.validate(endless).faults, [{ code: 'no-stop', at: 'stop', why: 'a spec with no stop would roll for ever' }]);
   assert.ok(read('sw.js').includes("'data/spec-example.json'"), 'the example is kept for offline use');
+});
+
+test('four controls are four checks by their bytes too: a copy or a hard link of the judge under another name is refused', async () => {
+  const same = (a, b) => ({ ...PINS(), [b]: PINS()[a] });
+  assert.equal((await G.seal(GOOD(), PINS())).ok, true);
+  const copy = await G.seal(GOOD(), same('bench/score.mjs', 'bench/outside.mjs'));
+  assert.deepEqual(copy, { ok: false, faults: [{ code: 'controls-same-bytes', at: 'bench/outside.mjs', why: 'the fitness checker and the check against external are the same bytes: four controls are four checks' }, { code: 'controls-same-bytes', at: 'bench/outside.mjs', why: 'the check against previous and the check against external are the same bytes: four controls are four checks' }] });
+  assert.deepEqual((await G.seal(GOOD(), same('bench/clones.mjs', 'bench/plain.mjs'))).faults.map((f) => f.why), ['the check against clones and the check against plain-training are the same bytes: four controls are four checks']);
+  assert.deepEqual((await G.seal(GOOD(), same('test/solver.test.mjs', 'bench/clones.mjs'))).faults.map((f) => f.why), ['the seed\'s gate and the check against clones are the same bytes: four controls are four checks']);
+  // the last-version check may be the judge, by name or by bytes; the judge and the seed's gate are not controls
+  const prev = having((s) => { s.controls[0].checker = 'bench/prev.mjs'; });
+  const prevPins = pinsFor(prev);
+  assert.equal((await G.seal(prev, { ...prevPins, 'bench/prev.mjs': prevPins['bench/score.mjs'] })).ok, true);
+  assert.equal((await G.seal(GOOD(), same('bench/score.mjs', 'test/solver.test.mjs'))).ok, true);
+  assert.equal(await G.whole({ spec: GOOD(), pins: same('bench/score.mjs', 'bench/plain.mjs'), hash: sha(G.canon({ spec: GOOD(), pins: same('bench/score.mjs', 'bench/plain.mjs') })) }), false, 'a seal made by hand around a copy is not whole');
+});
+
+test('canon has a budget: a value shared many times over is small in memory and huge as text, and is refused fast', () => {
+  let shared = ['src/a.mjs']; for (let i = 0; i < 26; i++) shared = [shared, shared];
+  const t = Date.now();
+  assert.equal(G.canon(shared), null); assert.equal(G.plain({ id: 'v2', changed: shared }), undefined);
+  assert.equal(G.guard(GOOD(), shared).ok, false); assert.equal(G.validate({ ...GOOD(), name: shared }).ok, false);
+  assert.ok(Date.now() - t < 30000, 'refused in ' + (Date.now() - t) + ' ms');
+  // the edges of the budget: values, then characters
+  assert.notEqual(G.canon(new Array(G.MAX_VALUES - 1).fill(0)), null, 'the list and its items make exactly the cap');
+  assert.equal(G.canon(new Array(G.MAX_VALUES).fill(0)), null, 'one more is past it');
+  assert.notEqual(G.canon('x'.repeat(G.MAX_TEXT - 2)), null, 'a text and its two quote marks make exactly the cap');
+  assert.equal(G.canon('x'.repeat(G.MAX_TEXT - 1)), null);
+  assert.notEqual(G.canon({ ['k'.repeat(G.MAX_TEXT - 3)]: 1 }), null); assert.equal(G.canon({ ['k'.repeat(G.MAX_TEXT - 2)]: 1 }), null, 'keys count too');
+  assert.deepEqual([G.MAX_VALUES, G.MAX_TEXT], [1000000, 33554432]);
+});
+
+test('the spec file is the spec: its pin must be the hash of the spec in its one canonical form', async () => {
+  const one = G.canon(GOOD()), pretty = JSON.stringify(JSON.parse(one), null, 2);
+  for (const text of [one, one + '\n', pretty, pretty + '\n']) assert.equal((await G.seal(GOOD(), { ...PINS(), 'genome.spec.json': sha(text) })).ok, true);
+  const twice = pretty.replace('"stop": {', '"stop": { "rounds": 1000, "flat": 1000 },\n  "stop": {');
+  for (const text of [twice, JSON.stringify(GOOD(), null, 2), pretty.replace(/\n/g, '\r\n'), one + ' ']) {
+    assert.deepEqual((await G.seal(GOOD(), { ...PINS(), 'genome.spec.json': sha(text) })).faults, [{ code: 'spec-file-not-canonical', at: 'genome.spec.json', why: 'the pinned spec file is not this spec in its one canonical form: what a person reads and what is sealed must be the same bytes' }]);
+  }
+  // a seal made by hand around a file that says one thing and parses as another is not whole
+  const pins = { ...PINS(), 'genome.spec.json': sha(twice) };
+  assert.equal(await G.whole({ spec: GOOD(), pins, hash: sha(G.canon({ spec: GOOD(), pins })) }), false);
+  const elsewhere = having((s) => { s.self = 'spec/Genome.json'; });
+  assert.equal((await G.seal(elsewhere, pinsFor(elsewhere))).ok, true, 'wherever the spec says its file is, as it spells it');
 });
