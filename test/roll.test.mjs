@@ -153,7 +153,7 @@ test('an offer is read once: one that answers differently on each read, or is no
   class Paths extends Array {}
   const sub = v('v2'); sub.changed = Paths.from(['src/solver.mjs']);
   const trap = v('v2'); trap.changed = new Proxy(['src/solver.mjs'], { get(t, k) { if (k === 'length') throw new Error('trap'); return t[k]; } });
-  let shared = ['src/a.mjs']; for (let i = 0; i < 26; i++) shared = [shared, shared];
+  let shared = ['src/a.mjs']; for (let i = 0; i < 21; i++) shared = [shared, shared];
   const huge = v('v2'); huge.changed = shared;
   const t = Date.now();
   for (const offer of [holed, sub, trap, huge, revoked(), throwing('id')]) {

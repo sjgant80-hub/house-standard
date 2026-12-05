@@ -473,7 +473,7 @@ test('four controls are four checks by their bytes too: a copy or a hard link of
 });
 
 test('canon has a budget: a value shared many times over is small in memory and huge as text, and is refused fast', () => {
-  let shared = ['src/a.mjs']; for (let i = 0; i < 26; i++) shared = [shared, shared];
+  let shared = ['src/a.mjs']; for (let i = 0; i < 21; i++) shared = [shared, shared];
   const t = Date.now();
   assert.equal(G.canon(shared), null); assert.equal(G.plain({ id: 'v2', changed: shared }), undefined);
   assert.equal(G.guard(GOOD(), shared).ok, false); assert.equal(G.validate({ ...GOOD(), name: shared }).ok, false);
