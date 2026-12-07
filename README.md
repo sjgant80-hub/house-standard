@@ -54,7 +54,8 @@ It tells whether the page is built the way the standard requires.
 
 <details><summary>The organ every repository carries</summary>
 
-A birth check in CI (the estate genome). Claims registered before any run. A hash seal over everything that can change
+A birth check in CI (the estate genome), and a quantum gate that re-scans every build for a lock a quantum computer
+breaks. Claims registered before any run. A hash seal over everything that can change
 a result. A clean mutation gate on every kernel. Every published number re-derived in the browser, with no model.
 Failures kept on the page, in red. Inputs verified and recorded; a hash that does not match is stopped and written down.
 

@@ -1,6 +1,7 @@
 name: gate
 # Built from the house standard: tests (the page build and the ship gate among them), the seal, a mutation witness
-# that must be CLEAN on every gated file with the counts committed in data/gates.json, and the estate genome's birth check.
+# that must be CLEAN on every gated file with the counts committed in data/gates.json, the estate genome's birth check,
+# and the quantum gate, which re-scans every build for a lock a quantum computer breaks.
 on: [push, pull_request, workflow_dispatch]
 jobs:
   gate:
@@ -43,3 +44,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - uses: sjgant80-hub/estate-genome@v1
+  quantum:
+    # the standing quantum gate: every build re-scans for a lock a quantum computer breaks (RSA, elliptic curves,
+    # SHA-1, MD5) that is not written down with a reason. Pinned to one commit of sjgant80-hub/quantum-exposure.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: sjgant80-hub/quantum-exposure@9754c271b71c29935afabc500986ce2df58c8c35
