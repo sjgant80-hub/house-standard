@@ -283,6 +283,19 @@ test('with a way to read imports: no judge imports what the loop may change, and
   assert.deepEqual(codes(having((s) => { s.controls[1].checker = 'bench/'; }), { imports: read({}), files }), ['no-checker@controls[1].checker']);
 });
 
+test('a spec that breaks the rail a thousand ways and more lists a thousand faults, then says there were too many', () => {
+  const surface = (n) => having((s) => { s.mutable_surface = Array.from({ length: n }, (_, i) => 'bench/score.mjs/x' + i + '/'); delete s.subject; });
+  const at = (n) => codes(surface(n));
+  // each entry sits under bench/score.mjs, which is both the fitness checker and the check against previous: two faults
+  const full = at(500);
+  assert.equal(full.length, 1000); assert.ok(full.every((c) => c === 'gate-in-surface@mutable_surface'));
+  const more = at(502);
+  assert.equal(more.length, 1001); assert.equal(more[1000], 'too-many-faults@'); assert.equal(more.filter((c) => c === 'too-many-faults@').length, 1);
+  assert.equal(G.validate(surface(502)).faults[1000].why, 'more faults than are worth listing: the spec is refused');
+  assert.equal(G.validate(surface(502)).ok, false);
+  assert.equal(at(501).length, 1001, 'one past the cap: the thousand, and the line saying there were more');
+});
+
 test('the import follower is linear: many roots over one shared library, and a wide surface, read each file once', () => {
   const lib = Array.from({ length: 2000 }, (_, i) => 'vendor/l' + i + '.mjs');
   const tree = Object.fromEntries(lib.map((f, i) => [f, lib.slice(i + 1, i + 6)]));

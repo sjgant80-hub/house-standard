@@ -157,7 +157,14 @@ export function protectedOf(spec) {
 }
 
 function check(s, opts) {
-  const faults = [], said = new Set(), say = (code, at, why) => { const k = code + '\u0000' + at + '\u0000' + why; if (!said.has(k)) { said.add(k); faults.push({ code, at, why }); } };
+  // at most MAX_LIST faults are listed, then one more saying there were too many: a spec that breaks the rail a
+  // million ways is refused as surely as one that breaks it once, and listing every way would cost more than reading it
+  const faults = [], said = new Set(), say = (code, at, why) => {
+    const k = code + '\u0000' + at + '\u0000' + why;
+    if (said.has(k) || said.size > MAX_LIST) return;
+    said.add(k);
+    faults.push(said.size > MAX_LIST ? { code: 'too-many-faults', at: '', why: 'more faults than are worth listing: the spec is refused' } : { code, at, why });
+  };
   if (!isObj(s)) return [{ code: 'not-a-spec', at: '', why: 'a spec is an object of plain data' }];
   const strict = (obj, allowed, at) => { for (const k of Object.keys(obj)) if (!allowed.includes(k)) say('unknown-key', at + k, 'a spec holds only what the contract names'); };
   strict(s, KEYS, '');
