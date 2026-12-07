@@ -77,11 +77,16 @@ const DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;   // names Windows
 /** canon(x) → one text for one value: keys in order, no spaces. null for anything that is not plain JSON data: a value
  *  JSON cannot carry, a getter, an object with its own prototype, an array with a hole or an extra key, a loop, or more
  *  than MAX_VALUES values or MAX_TEXT characters (a value shared many times over is small in memory and huge as text). */
-export function canon(x) {
+export const LIMITS = freeze({ values: MAX_VALUES, text: MAX_TEXT, depth: 40 });
+export function canon(x) { return canonWithin(x, LIMITS); }
+/** canonWithin(x, limits) → canon under the given budget { values, text, depth }: the same walk, so its edges can be
+ *  tried on small values; canon() is this with LIMITS. */
+export function canonWithin(x, limits) {
+  const max = isObj(limits) ? limits : LIMITS;
   let values = 0, text = 0;
-  const leaf = (t) => { text += t.length; if (text > MAX_TEXT) throw new Error('too long'); return t; };
+  const leaf = (t) => { text += t.length; if (text > max.text) throw new Error('too long'); return t; };
   const walk = (v, depth) => {
-    if (depth > 40 || ++values > MAX_VALUES) throw new Error('too big');
+    if (depth > max.depth || ++values > max.values) throw new Error('too big');
     if (v === null || typeof v === 'boolean' || typeof v === 'string') return leaf(JSON.stringify(v));
     if (typeof v === 'number') { if (!Number.isFinite(v)) throw new Error('not a number JSON carries'); return leaf(JSON.stringify(v)); }
     if (typeof v !== 'object') throw new Error('not JSON');
@@ -495,4 +500,4 @@ export function waits(spec, act) {
   return Array.isArray(s.stop.person) && s.stop.person.includes(act);
 }
 
-export default freeze({ CONTROLS, PERSON, FREE, ALWAYS, GIT_PINS, ANY_DEPTH, ABSENT, MAX_ROUNDS, MAX_LIST, MAX_VALUES, MAX_TEXT, norm, covers, overlap, canon, plain, protectedOf, validate, guard, pinnable, outside, treeHash, seal, whole, verify, pinned, specFile, waits });
+export default freeze({ CONTROLS, PERSON, FREE, ALWAYS, GIT_PINS, ANY_DEPTH, ABSENT, MAX_ROUNDS, MAX_LIST, MAX_VALUES, MAX_TEXT, LIMITS, norm, covers, overlap, canon, canonWithin, plain, protectedOf, validate, guard, pinnable, outside, treeHash, seal, whole, verify, pinned, specFile, waits });

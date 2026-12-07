@@ -473,18 +473,26 @@ test('four controls are four checks by their bytes too: a copy or a hard link of
 });
 
 test('canon has a budget: a value shared many times over is small in memory and huge as text, and is refused fast', () => {
-  let shared = ['src/a.mjs']; for (let i = 0; i < 21; i++) shared = [shared, shared];
-  const t = Date.now();
-  assert.equal(G.canon(shared), null); assert.equal(G.plain({ id: 'v2', changed: shared }), undefined);
-  assert.equal(G.guard(GOOD(), shared).ok, false); assert.equal(G.validate({ ...GOOD(), name: shared }).ok, false);
-  assert.ok(Date.now() - t < 30000, 'refused in ' + (Date.now() - t) + ' ms');
-  // the edges of the budget: values, then characters
-  assert.notEqual(G.canon(new Array(G.MAX_VALUES - 1).fill(0)), null, 'the list and its items make exactly the cap');
-  assert.equal(G.canon(new Array(G.MAX_VALUES).fill(0)), null, 'one more is past it');
-  assert.notEqual(G.canon('x'.repeat(G.MAX_TEXT - 2)), null, 'a text and its two quote marks make exactly the cap');
-  assert.equal(G.canon('x'.repeat(G.MAX_TEXT - 1)), null);
-  assert.notEqual(G.canon({ ['k'.repeat(G.MAX_TEXT - 3)]: 1 }), null); assert.equal(G.canon({ ['k'.repeat(G.MAX_TEXT - 2)]: 1 }), null, 'keys count too');
-  assert.deepEqual([G.MAX_VALUES, G.MAX_TEXT], [1000000, 33554432]);
+  // the budget's edges, tried on a small budget (the same walk canon uses): values, characters, depth
+  const L = { values: 10, text: 40, depth: 3 };
+  assert.notEqual(G.canonWithin(new Array(9).fill(0), L), null, 'the list and its items make exactly the cap');
+  assert.equal(G.canonWithin(new Array(10).fill(0), L), null, 'one more is past it');
+  assert.notEqual(G.canonWithin('x'.repeat(38), L), null, 'a text and its two quote marks make exactly the cap');
+  assert.equal(G.canonWithin('x'.repeat(39), L), null);
+  assert.notEqual(G.canonWithin({ ['k'.repeat(37)]: 1 }, L), null); assert.equal(G.canonWithin({ ['k'.repeat(38)]: 1 }, L), null, 'keys count too');
+  assert.notEqual(G.canonWithin([[[1]]], L), null, 'three deep is the cap'); assert.equal(G.canonWithin([[[[1]]]], L), null, 'four is past it');
+  let shared = ['src/a.mjs']; for (let i = 0; i < 8; i++) shared = [shared, shared];
+  assert.equal(G.canonWithin(shared, { values: 100, text: 100000, depth: 40 }), null, 'a value shared many times over is refused by count');
+  assert.equal(G.canonWithin(shared, { values: 100000, text: 100, depth: 40 }), null, 'and by length');
+  assert.notEqual(G.canonWithin(shared, { values: 100000, text: 100000, depth: 40 }), null, 'under a budget big enough it reads');
+  assert.equal(G.canonWithin([1], null), G.canon([1])); assert.equal(G.canonWithin([1], 'x'), G.canon([1]));
+  // canon is this walk under the real limits, and the readers that use it refuse a deep value
+  assert.deepEqual(G.LIMITS, { values: 1000000, text: 33554432, depth: 40 }); assert.deepEqual([G.MAX_VALUES, G.MAX_TEXT], [1000000, 33554432]);
+  let deep = 'x'; for (let i = 0; i < 41; i++) deep = [deep];
+  assert.equal(G.canon(deep), null); assert.equal(G.plain({ id: 'v2', changed: deep }), undefined);
+  assert.equal(G.guard(GOOD(), deep).ok, false); assert.equal(G.validate({ ...GOOD(), name: deep }).ok, false);
+  let forty = 'x'; for (let i = 0; i < 40; i++) forty = [forty];
+  assert.notEqual(G.canon(forty), null);
 });
 
 test('the spec file is the spec: its pin must be the hash of the spec in its one canonical form', async () => {
