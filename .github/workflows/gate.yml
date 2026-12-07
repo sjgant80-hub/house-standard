@@ -17,6 +17,8 @@ jobs:
         run: node scripts/flagships.mjs --check
       - name: the estate figures are a whole, dated record
         run: node scripts/estate.mjs --check
+      - name: organ 4, the tiny seed, rolled again byte for byte (once rolled)
+        run: if [ -f data/tiny-seed.json ]; then node scripts/tiny-seed.mjs --check; else echo 'the tiny seed has not been rolled'; fi
       - name: the committed gate record lists every gated file, each CLEAN
         run: node scripts/gates.mjs --record
       - name: the gated files, for the mutation gate below

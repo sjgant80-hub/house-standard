@@ -17,9 +17,11 @@ export const KERNELS = [
   ['GENOMESPEC', 'src/genome-spec.mjs'],
   // the roll engine: how a build makes its own next version, one gated round at a time
   ['ROLL', 'src/roll.mjs'],
+  // organ 4's proof: the tiny seed's versions, and its claims judged from its sealed run
+  ['TINYSEED', 'src/tiny-seed.mjs'], ['CLAIMSROLL', 'src/claims-roll.mjs'],
 ];
 // what bake() writes into the page: these ids, and every data-bind. What a visitor does on the page is their own.
-export const BAKED = ['facet', 'ring', 'rsiReceipts', 'receipts', 'builds', 'stackRows', 'wins', 'estateStats', 'shelf', 'wall', 'readLine'];
+export const BAKED = ['facet', 'ring', 'rsiReceipts', 'receipts', 'builds', 'stackRows', 'wins', 'estateStats', 'shelf', 'wall', 'readLine', 'tinySeed'];
 const LF = (s) => s.split('\r\n').join('\n');
 const nsOf = (spec, from) => {
   const name = spec.split('/').pop();

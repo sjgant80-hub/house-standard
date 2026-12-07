@@ -1,0 +1,47 @@
+{
+  "constitution": [
+    "bench/cases.json",
+    "bench/held.json"
+  ],
+  "controls": [
+    {
+      "checker": "bench/score.mjs",
+      "kind": "previous"
+    },
+    {
+      "checker": "bench/clones.mjs",
+      "kind": "clones"
+    },
+    {
+      "checker": "bench/plain.mjs",
+      "kind": "plain-training"
+    },
+    {
+      "checker": "bench/outside.mjs",
+      "kind": "external"
+    }
+  ],
+  "fitness": {
+    "checker": "bench/score.mjs",
+    "direction": "higher",
+    "metric": "sums right, of 200",
+    "min_gain": 1
+  },
+  "genome": "1",
+  "mutable_surface": [
+    "src/"
+  ],
+  "name": "tiny-seed",
+  "seed": {
+    "gate": "test/solver.test.mjs",
+    "version": "v1"
+  },
+  "self": "genome.spec.json",
+  "stop": {
+    "flat": 2,
+    "rounds": 12
+  },
+  "subject": [
+    "src/solver.mjs"
+  ]
+}

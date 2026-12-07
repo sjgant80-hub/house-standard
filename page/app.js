@@ -52,8 +52,13 @@ function renderEstate() {
   $('shelf').innerHTML = e.shelf.map((r, i) => `<a class="srow" href="${r.url}" style="text-decoration:none"><div class="d">${esc(r.row.split(' ')[0].toUpperCase().slice(0, 5))}</div><div class="nm"><b>${esc(r.repo)}</b><span>${esc(r.line)}</span><span class="tag cy">live ↗</span></div></a>`).join('');
 }
 
+// organ 4: the roll engine run once on proofs/tiny-seed (a toy repository on disk), its claims sealed and pushed first
+function renderTiny() {
+  const v = CLAIMSROLL.verdicts(S.tiny);
+  $('tinySeed').innerHTML = (S.tiny ? '' : 'Sealing now. ') + v.map((x) => `<b>${x.id}</b> ${esc(x.name)}: ${x.pass === true ? '<span class="pass">pass</span>' : x.pass === false ? '<span class="fail">FAIL, kept</span>' : 'sealing now'}. ${esc(x.result)}.`).join('<br>') + ' <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>' + (S.tiny ? ' · <a href="data/tiny-seed.json">the run</a>' : '') + '.';
+}
 function render() {
-  renderLoop(); renderEstate();
+  renderLoop(); renderEstate(); renderTiny();
   const v = B('the-verifier-set'), c = B('the-crystal'), d = B('the-distillation');
   const u = v && v.extra.find((x) => x.key === 'unanswerable'), f = c && c.extra.find((x) => x.key === 'forged');
   const none = (lab) => `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">${lab} ${SEALING}</div></div>`;
@@ -210,6 +215,7 @@ const ready = (async () => {
   S.estate = await getJSON('data/estate.json');
   S.gate = await getJSON('data/gates.json');
   S.spec = await getJSON('data/spec-example.json');
+  S.tiny = await getJSON('data/tiny-seed.json');
   render();
   $('recheck').addEventListener('click', reread);
   $('tryPage').addEventListener('click', tryPage);

@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 442,
- "killed": 442,
+ "total": 486,
+ "killed": 486,
  "clean": true,
  "files": {
   "src/standard.mjs": {
@@ -43,6 +43,18 @@
   "src/roll.mjs": {
    "total": 113,
    "killed": 113,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/tiny-seed.mjs": {
+   "total": 11,
+   "killed": 11,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/claims-roll.mjs": {
+   "total": 33,
+   "killed": 33,
    "ignored": 0,
    "clean": true
   }

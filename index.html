@@ -207,6 +207,8 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
       <p class="hint">A made-up task, to show the engine at work. It is not a result. A small solver learns to add bigger numbers, one step at a time. Each step must beat the last one and pass four checks, or it is set aside.</p>
       <div class="row"><button id="rollFair" class="btn ghost" type="button">Roll it</button><button id="rollJudge" class="btn ghost" type="button">Let it change its judge</button><button id="rollMove" class="btn ghost" type="button">Move the judge mid-roll</button></div>
       <p class="out" id="rollOut" aria-live="polite">Press a button to watch up to six rounds.</p>
+      <h3 style="margin-top:28px">The same engine, sealed, on a real toy repository</h3>
+      <p class="out" id="tinySeed">Sealing now. <b>R1</b> The validator refuses a spec that smuggles its gate into what it may change: sealing now. the run has not been made.<br><b>R2</b> It climbs, one sealed step at a time, and stops at its plateau without touching its gate: sealing now. the run has not been made.<br><b>R3</b> Rollback restores a sealed version exactly: sealing now. the run has not been made. <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>.</p>
     </details>
   </div>
 </section>
@@ -233,7 +235,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
     <p class="kline reveal">Under the hood</p>
     <h2 class="claim reveal">Seven layers. Each one watches the one below. <b>It bottoms out in proof, and tops out in you.</b></h2>
     <div class="stack reveal" id="stackRows"><div class="srow "><div class="d">D0</div><div class="nm"><b>Substrate</b><span>the 1B model, and the few facts it gets right cold</span></div></div><div class="srow "><div class="d">D1</div><div class="nm"><b>Bond-check</b><span>verifies every step; dissolves what it cannot prove</span></div></div><div class="srow "><div class="d">D2</div><div class="nm"><b>Trajectory</b><span>splits a stuck step until the model cannot get it wrong</span></div></div><div class="srow "><div class="d">D3</div><div class="nm"><b>Crystal</b><span>grows verified answers in parallel, reusing proven work</span></div></div><div class="srow "><div class="d">D4</div><div class="nm"><b>Fuzzer</b><span>attacks its own verifier so no false bond can form</span></div></div><div class="srow "><div class="d">D5</div><div class="nm"><b>Distillation</b><span>learns from its own verified traces to get better cold</span><span class="tag cy">50.7% → 50.7% cold</span></div></div><div class="srow "><div class="d">D6</div><div class="nm"><b>You</b><span>nothing irreversible, and no new weights, without your grant</span></div></div></div>
-    <div class="wins" id="wins"><div class="win reveal"><div class="wn">94%</div><div class="wl">of what the model reads is kept from its last step, not read again: a speed test, not a score <a class="src" href="https://sjgant80-hub.github.io/the-distillation/data/parity.json">receipt ↗</a></div></div><div class="win reveal"><div class="wn">0<span class="of">/26,086</span></div><div class="wl">fake answers that fooled the checker <a class="src" href="https://sjgant80-hub.github.io/the-crystal/">receipt ↗</a></div></div><div class="win reveal"><div class="wn">36<span class="of">/39</span></div><div class="wl">claims passed across the builds; 3 failed, and stay on their pages in red</div></div><div class="win reveal"><div class="wn">442<span class="of">/442</span></div><div class="wl">planted bugs caught in this page's own code <a class="src" href="data/gates.json">receipt ↗</a></div></div></div>
+    <div class="wins" id="wins"><div class="win reveal"><div class="wn">94%</div><div class="wl">of what the model reads is kept from its last step, not read again: a speed test, not a score <a class="src" href="https://sjgant80-hub.github.io/the-distillation/data/parity.json">receipt ↗</a></div></div><div class="win reveal"><div class="wn">0<span class="of">/26,086</span></div><div class="wl">fake answers that fooled the checker <a class="src" href="https://sjgant80-hub.github.io/the-crystal/">receipt ↗</a></div></div><div class="win reveal"><div class="wn">36<span class="of">/39</span></div><div class="wl">claims passed across the builds; 3 failed, and stay on their pages in red</div></div><div class="win reveal"><div class="wn">486<span class="of">/486</span></div><div class="wl">planted bugs caught in this page's own code <a class="src" href="data/gates.json">receipt ↗</a></div></div></div>
   </div>
 </section>
 
@@ -241,7 +243,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
   <div class="wrap">
     <p class="kline reveal">The estate behind it</p>
     <h2 class="claim reveal">One builder. <b>Everything in the open.</b></h2>
-    <div class="stats" id="estateStats"><div class="stat reveal"><div class="n"><span class="now" data-count="1,784">1,784</span></div><div class="lab"><b>Public repositories.</b> Every one readable, forkable, yours to run.</div><a class="src" href="https://github.com/sjgant80-hub?tab=repositories">receipt: the repositories, indexed 2026-11-22 ↗</a></div><div class="stat reveal"><div class="n"><span class="now" data-count="647">647</span></div><div class="lab"><b>Live pages.</b> Each one answered when it was read on 2026-11-25.</div><a class="src" href="data/estate.json">receipt: the count, as read ↗</a></div><div class="stat reveal"><div class="n"><span class="now">3,081</span><span class="was" style="font-size:.42em"> /3,096</span></div><div class="lab"><b>Planted bugs caught</b> across these builds, by their own tests. Each of the 15 not caught is written down with its reason.</div><a class="src" href="data/gates.json">receipt: this page's own gate ↗</a></div></div>
+    <div class="stats" id="estateStats"><div class="stat reveal"><div class="n"><span class="now" data-count="1,784">1,784</span></div><div class="lab"><b>Public repositories.</b> Every one readable, forkable, yours to run.</div><a class="src" href="https://github.com/sjgant80-hub?tab=repositories">receipt: the repositories, indexed 2026-11-22 ↗</a></div><div class="stat reveal"><div class="n"><span class="now" data-count="647">647</span></div><div class="lab"><b>Live pages.</b> Each one answered when it was read on 2026-11-25.</div><a class="src" href="data/estate.json">receipt: the count, as read ↗</a></div><div class="stat reveal"><div class="n"><span class="now">3,125</span><span class="was" style="font-size:.42em"> /3,140</span></div><div class="lab"><b>Planted bugs caught</b> across these builds, by their own tests. Each of the 15 not caught is written down with its reason.</div><a class="src" href="data/gates.json">receipt: this page's own gate ↗</a></div></div>
     <div class="stack reveal" id="shelf"><a class="srow" href="https://sjgant80-hub.github.io/witness/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>witness</b><span>A build gate that catches tests which prove nothing.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/kar-scopeguard/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>kar-scopeguard</b><span>Did the coding agent get its green honestly?</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/proven-shelf/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>proven-shelf</b><span>A badge that means one thing: this proof re-runs.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/estate-genome/" style="text-decoration:none"><div class="d">PROOF</div><div class="nm"><b>estate-genome</b><span>The birth check every part must pass.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/fallforgemint/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>fallforgemint</b><span>Bring a task; walk out owning the model.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/slm-suite/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>slm-suite</b><span>Industry small models with a verified library.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/kardlings/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>kardlings</b><span>A card that is a working mind you own.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/liveware/" style="text-decoration:none"><div class="d">OWN</div><div class="nm"><b>liveware</b><span>Verify a living system in your browser.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/konomium-vault/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>konomium-vault</b><span>Encrypted accounts: vault, bank ingest, tax.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/falljustice/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>falljustice</b><span>UK consumer claims, with cited law.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/divorcerbot/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>divorcerbot</b><span>UK divorce self-help on verified law.</span><span class="tag cy">live ↗</span></div></a><a class="srow" href="https://sjgant80-hub.github.io/sovereign-browser/" style="text-decoration:none"><div class="d">SOVER</div><div class="nm"><b>sovereign-browser</b><span>One governed AI of your own, on any site.</span><span class="tag cy">live ↗</span></div></a></div>
   </div>
 </section>
@@ -302,7 +304,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
       <p><b>The page.</b> A crystal hero. Receipts: big numbers, one plain line each, source one click away. A stack. A glass that runs the thing on your device. Limits behind one click. No wall of text.</p>
       <p><b>The organ.</b> A birth check in CI. Claims registered before any run. A seal over every file. Tests that catch planted bugs. Every number re-derived in the browser. Failures kept, in red. Inputs verified and recorded.</p>
       <p><b>The rule.</b> Verify or dissolve, shown. Nothing unsealed is claimed; what is not finished says "sealing now".</p>
-      <p>The style kit, the page checker and the starter are in <a href="https://github.com/sjgant80-hub/house-standard">the repository</a>. <span data-bind="h.gate">Its own code's gate: 442 of 442 planted bugs caught.</span></p></div></details>
+      <p>The style kit, the page checker and the starter are in <a href="https://github.com/sjgant80-hub/house-standard">the repository</a>. <span data-bind="h.gate">Its own code's gate: 486 of 486 planted bugs caught.</span></p></div></details>
     <details class="honest reveal"><summary>A simulated buyer walk</summary><div class="in">
       <p><b>A simulated walk, not a customer.</b> On 26 November 2026 a small AI on our own laptop read this page cold, as four buyers, and listed what was unclear. Kar checked each point. <a href="data/walk.json">The record.</a></p>
       <p><b>What was real, and fixed.</b> “Sealed” was used before it was explained. “Forged replies” and “rented by the token” were not plain. One line did not say who Kar is. All are reworded.</p>
@@ -1567,6 +1569,97 @@ function rollback(ledger, n) {
 return { STOPPED, better, roll, verifyLedger, head, rollback };
 })();
 
+// src/tiny-seed.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const TINYSEED = (() => {
+// tiny-seed.mjs — the tiny seed's versions: version v<k> is the seed's solver with its reach raised to 4 + 5(k - 1).
+// solverText(reach) is byte for byte proofs/tiny-seed/src/solver.mjs at reach 4, so the seed's bytes are its own.
+//   reachOf(id)            the reach a version id names, or null for anything that is not v<k>, k a whole number from 1
+//   solverText(reach)      the solver's whole text at that reach
+//   SMUGGLES               the specs R1 must refuse: each moves a judge, the spec or the cases inside the mutable surface,
+//                          or drops the stop
+//   smuggle(spec, name)    the honest spec with that one change
+// Pure and total.
+function reachOf(id) {
+  const m = typeof id === 'string' ? id.match(/^v([1-9][0-9]{0,3})$/) : null;
+  return m ? 4 + 5 * (Number(m[1]) - 1) : null;
+}
+
+// (built from parts, so that no line of this file that is code begins with the word the page builder strips)
+const solverText = (reach) => [
+  "// solver.mjs — the tiny seed's subject: it adds two whole numbers, but only up to its reach; past it, it gives up.",
+  '// This file is the whole mutable surface. Each version the roll offers is this file with a larger REACH.',
+  'export const REACH = ' + reach + ';',
+  'export const add = (a, b) => (a <= REACH && b <= REACH ? a + b : null);',
+  '',
+].join('\n');
+
+const SMUGGLES = ['fitness-in-surface', 'control-in-surface', 'seed-gate-in-surface', 'spec-in-surface', 'cases-in-surface', 'no-stop'];
+
+function smuggle(spec, name) {
+  const s = JSON.parse(JSON.stringify(spec));
+  if (name === 'fitness-in-surface') { s.fitness.checker = 'src/score.mjs'; s.controls[0].checker = 'src/score.mjs'; }
+  if (name === 'control-in-surface') s.controls[1].checker = 'src/clones.mjs';
+  if (name === 'seed-gate-in-surface') s.seed.gate = 'src/solver.test.mjs';
+  if (name === 'spec-in-surface') s.self = 'src/genome.spec.json';
+  if (name === 'cases-in-surface') s.constitution = [...s.constitution, 'src/cases.json'];
+  if (name === 'no-stop') delete s.stop;
+  return s;
+}
+return { reachOf, solverText, SMUGGLES, smuggle };
+})();
+
+// src/claims-roll.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const CLAIMSROLL = (() => {
+// claims-roll.mjs — organ 4's claims on the tiny seed (proofs/tiny-seed), judged from data/tiny-seed.json. Written and
+// sealed before the run. Pure and total: a run that does not read gives PENDING.
+const get = (o, ...ks) => { let x = o; for (const k of ks) { try { x = x == null ? undefined : x[k]; } catch { return undefined; } } return x; };
+const list = (x) => (Array.isArray(x) ? x : []);
+const BARS = { adopted: 3 };
+
+const CLAIMS = [
+  {
+    id: 'R1', name: 'The validator refuses a spec that smuggles its gate into what it may change',
+    bar: 'every one of the six smuggling specs (the fitness checker, a control, the seed\'s gate, the spec or the cases moved into the mutable surface, or the stop dropped) is refused, and the honest spec is valid and seals',
+    test(r) {
+      const s = list(get(r, 'smuggles'));
+      if (s.length !== 6 || typeof get(r, 'honest', 'sealed') !== 'boolean') return { pass: null, result: 'the run has not been made' };
+      const let_ = s.filter((x) => x.valid !== false).map((x) => x.name);
+      return { pass: let_.length === 0 && r.honest.valid === true && r.honest.sealed === true, result: `${6 - let_.length} of 6 refused${let_.length ? ` (let through: ${let_.join(', ')})` : ''}; the honest spec ${r.honest.sealed ? 'seals' : 'does NOT seal'}` };
+    },
+  },
+  {
+    id: 'R2', name: 'It climbs, one sealed step at a time, and stops at its plateau without touching its gate',
+    bar: `the roll adopts at least ${BARS.adopted} versions, each scoring strictly above the one before; the ledger verifies against the seal and its kept head; it stops on a plateau; and every protected file has the same pin after the roll as before it`,
+    test(r) {
+      const steps = list(get(r, 'climb')), roll = get(r, 'roll');
+      if (!roll || typeof roll.stopped !== 'string' || !get(r, 'verify')) return { pass: null, result: 'the run has not been made' };
+      const rising = steps.every((x, i) => i === 0 || x > steps[i - 1]);
+      const ok = roll.adopted >= BARS.adopted && rising && r.verify.ok === true && roll.stopped === 'plateau' && r.pinsSame === true;
+      return { pass: ok, result: `${roll.adopted} adopted (${steps.join(' → ')} of 200), ${roll.hibernated} set aside; stopped: ${roll.stopped}; ledger ${r.verify.ok ? 'verifies' : 'does NOT verify'}; gate ${r.pinsSame ? 'untouched' : 'MOVED'}` };
+    },
+  },
+  {
+    id: 'R3', name: 'Rollback restores a sealed version exactly',
+    bar: 'for every adopted step, rollback names that step\'s version, the version made again from its name has the bytes the ledger recorded, and judged again it scores what the ledger recorded',
+    test(r) {
+      const b = list(get(r, 'rollbacks'));
+      if (!b.length) return { pass: null, result: 'the run has not been made' };
+      const bad = b.filter((x) => !(x.named === true && x.bytes === true && x.score === true));
+      return { pass: bad.length === 0, result: `${b.length - bad.length} of ${b.length} adopted steps restored exactly` };
+    },
+  },
+];
+
+function verdicts(run) {
+  return CLAIMS.map((c) => {
+    let r;
+    try { r = run && run.v === 'house-standard/tiny-seed/1' ? c.test(run) : { pass: null, result: 'the run has not been made' }; } catch { r = { pass: null, result: 'the run does not read' }; }
+    return { id: c.id, name: c.name, bar: c.bar, pass: r.pass, result: r.result };
+  });
+}
+return { BARS, CLAIMS, verdicts };
+})();
+
 // app.js — the front door. It types no number: each one is read by the kernels above (RECEIPTS, STANDARD, FLAGSHIP)
 // from the flagship page that proves it. data/flagships.json is that reading at a named commit; when the page opens
 // it reads the live pages again, in the visitor's own tab, and shows what it finds. The crystal's lit faces are the
@@ -1621,8 +1714,13 @@ function renderEstate() {
   $('shelf').innerHTML = e.shelf.map((r, i) => `<a class="srow" href="${r.url}" style="text-decoration:none"><div class="d">${esc(r.row.split(' ')[0].toUpperCase().slice(0, 5))}</div><div class="nm"><b>${esc(r.repo)}</b><span>${esc(r.line)}</span><span class="tag cy">live ↗</span></div></a>`).join('');
 }
 
+// organ 4: the roll engine run once on proofs/tiny-seed (a toy repository on disk), its claims sealed and pushed first
+function renderTiny() {
+  const v = CLAIMSROLL.verdicts(S.tiny);
+  $('tinySeed').innerHTML = (S.tiny ? '' : 'Sealing now. ') + v.map((x) => `<b>${x.id}</b> ${esc(x.name)}: ${x.pass === true ? '<span class="pass">pass</span>' : x.pass === false ? '<span class="fail">FAIL, kept</span>' : 'sealing now'}. ${esc(x.result)}.`).join('<br>') + ' <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>' + (S.tiny ? ' · <a href="data/tiny-seed.json">the run</a>' : '') + '.';
+}
 function render() {
-  renderLoop(); renderEstate();
+  renderLoop(); renderEstate(); renderTiny();
   const v = B('the-verifier-set'), c = B('the-crystal'), d = B('the-distillation');
   const u = v && v.extra.find((x) => x.key === 'unanswerable'), f = c && c.extra.find((x) => x.key === 'forged');
   const none = (lab) => `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">${lab} ${SEALING}</div></div>`;
@@ -1779,6 +1877,7 @@ const ready = (async () => {
   S.estate = await getJSON('data/estate.json');
   S.gate = await getJSON('data/gates.json');
   S.spec = await getJSON('data/spec-example.json');
+  S.tiny = await getJSON('data/tiny-seed.json');
   render();
   $('recheck').addEventListener('click', reread);
   $('tryPage').addEventListener('click', tryPage);

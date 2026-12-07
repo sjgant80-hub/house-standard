@@ -1,0 +1,20 @@
+{
+ "v": "house-standard/tiny-seed-seal/1",
+ "files": {
+  "proofs/tiny-seed/CLAIMS.md": "e0e7113a8b6d3afb968f958918eda1b7581b8dd134be939b4c01b72483f795ca",
+  "scripts/tiny-seed.mjs": "d9906666d9f4cab8b360b26146ea88e4c6254d42dd2e5d90a7d16c885d843a77",
+  "src/tiny-seed.mjs": "a4c82af703a70dc9972a27819c1f6b4529a8ba2402e170b3064ab91c6306fcb6",
+  "src/claims-roll.mjs": "0d51b8de6a73435a859335f66f0f6233a51a06703d7886d497e0fcf8faba0ebc",
+  "src/roll.mjs": "0c3054df464e62800166fe14a0fb7fbab7cefdca68977ee2271bbe29f02455e0",
+  "src/genome-spec.mjs": "9d27899fbacafec550af56c0ab3a9ba2b33ec1a2c208ede900c51bbf303a9f6e",
+  "proofs/tiny-seed/genome.spec.json": "0fc8fc81efb3025d39ed70315dcf3902baa6fdeda119d9e96517e947dca9ceef",
+  "proofs/tiny-seed/src/solver.mjs": "d0dfe928744bbc1370208cdb1130d0404a4dbac5c6e722b4a97059cd1d4771c0",
+  "proofs/tiny-seed/bench/score.mjs": "3eff8b4089928a64d0d0f159551f046d4e3264f76b739b368fa402e0dd96baa3",
+  "proofs/tiny-seed/bench/outside.mjs": "b80ad8db037c0fd7f3c3864ff20163ec3fcda4eaaedd82bea98782bc926c98fe",
+  "proofs/tiny-seed/bench/clones.mjs": "662907a09584fdf06903a0d9fbb129be11f1bf2519cd42548ac8384eae8889df",
+  "proofs/tiny-seed/bench/plain.mjs": "0dbca358c554b69bd96dd68b57f2e41284e88f69c7060cf01daea1022e57f97e",
+  "proofs/tiny-seed/bench/cases.json": "f78ddfcc5310d9f33f952027aa0a7cf0955b3ca33d6c3812c114b9cd96fc4f81",
+  "proofs/tiny-seed/bench/held.json": "9369a8646adc79af1cd255ffe30a45c0356dfe066f70188af7bc86d8ed516cb5",
+  "proofs/tiny-seed/test/solver.test.mjs": "3607d4dd9c5a95e2fc3aef7a5bb54dcff1b3575d379006e372752881e37443eb"
+ }
+}
