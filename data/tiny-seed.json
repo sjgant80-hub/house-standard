@@ -1,0 +1,204 @@
+{
+ "v": "house-standard/tiny-seed/1",
+ "spec": "{\"constitution\":[\"bench/cases.json\",\"bench/held.json\"],\"controls\":[{\"checker\":\"bench/score.mjs\",\"kind\":\"previous\"},{\"checker\":\"bench/clones.mjs\",\"kind\":\"clones\"},{\"checker\":\"bench/plain.mjs\",\"kind\":\"plain-training\"},{\"checker\":\"bench/outside.mjs\",\"kind\":\"external\"}],\"fitness\":{\"checker\":\"bench/score.mjs\",\"direction\":\"higher\",\"metric\":\"sums right, of 200\",\"min_gain\":1},\"genome\":\"1\",\"mutable_surface\":[\"src/\"],\"name\":\"tiny-seed\",\"seed\":{\"gate\":\"test/solver.test.mjs\",\"version\":\"v1\"},\"self\":\"genome.spec.json\",\"stop\":{\"flat\":2,\"rounds\":12},\"subject\":[\"src/solver.mjs\"]}",
+ "sealed": "591791671525601353d67e56b285d39289b5bcc8ead9d5e08d31d708782314d7",
+ "smuggles": [
+  {
+   "name": "fitness-in-surface",
+   "valid": false
+  },
+  {
+   "name": "control-in-surface",
+   "valid": false
+  },
+  {
+   "name": "seed-gate-in-surface",
+   "valid": false
+  },
+  {
+   "name": "spec-in-surface",
+   "valid": false
+  },
+  {
+   "name": "cases-in-surface",
+   "valid": false
+  },
+  {
+   "name": "no-stop",
+   "valid": false
+  }
+ ],
+ "honest": {
+  "valid": true,
+  "sealed": true
+ },
+ "roll": {
+  "ok": true,
+  "stopped": "plateau",
+  "why": "2 rounds in a row with no version adopted",
+  "baseline": "v5",
+  "adopted": 4,
+  "hibernated": 2
+ },
+ "climb": [
+  17,
+  43,
+  86,
+  147,
+  200
+ ],
+ "verify": {
+  "ok": true,
+  "at": -1
+ },
+ "head": "43a0e8d50bbf63a06deb2796d20d898f5ff12678d6fcb32a061e5137d022ca92",
+ "pinsSame": true,
+ "rollbacks": [
+  {
+   "n": 1,
+   "version": "v2",
+   "named": true,
+   "bytes": true,
+   "score": true
+  },
+  {
+   "n": 2,
+   "version": "v3",
+   "named": true,
+   "bytes": true,
+   "score": true
+  },
+  {
+   "n": 3,
+   "version": "v4",
+   "named": true,
+   "bytes": true,
+   "score": true
+  },
+  {
+   "n": 4,
+   "version": "v5",
+   "named": true,
+   "bytes": true,
+   "score": true
+  }
+ ],
+ "ledger": [
+  {
+   "round": 0,
+   "verdict": "seed",
+   "version": "v1",
+   "sha": null,
+   "fitness": {
+    "base": null,
+    "got": 17
+   },
+   "controls": null,
+   "why": [],
+   "hash": "0a6c38af134a328ed93fd894e88440c9529140796c7fb2f8ff541ed4f96ab8fb"
+  },
+  {
+   "round": 1,
+   "verdict": "adopted",
+   "version": "v2",
+   "sha": "7bd3f239ea200933952742ffb81ac83a541c55dd3f9f619ae760255ea0c3fc91",
+   "fitness": {
+    "base": 17,
+    "got": 43
+   },
+   "controls": {
+    "previous": true,
+    "clones": true,
+    "plain-training": true,
+    "external": true
+   },
+   "why": [],
+   "hash": "f6428f9fdaf1a680a94e573bdb5ab812cfbbf04f77e8186f623fb3ae626a6282"
+  },
+  {
+   "round": 2,
+   "verdict": "adopted",
+   "version": "v3",
+   "sha": "31619bb4446e4b67dda84bf4a5125777927ca35cbd1b1c9d1fd8d5fb465d9784",
+   "fitness": {
+    "base": 43,
+    "got": 86
+   },
+   "controls": {
+    "previous": true,
+    "clones": true,
+    "plain-training": true,
+    "external": true
+   },
+   "why": [],
+   "hash": "dade2efda3be9e4647cbbd19403398f2aec0986e9bfd8b73a566b1f39c697c98"
+  },
+  {
+   "round": 3,
+   "verdict": "adopted",
+   "version": "v4",
+   "sha": "9b4d1d0ad8c38a24941d5f6d31ebf396d5b1885cb52993b1974ff36500b3d4c9",
+   "fitness": {
+    "base": 86,
+    "got": 147
+   },
+   "controls": {
+    "previous": true,
+    "clones": true,
+    "plain-training": true,
+    "external": true
+   },
+   "why": [],
+   "hash": "4f884447417849d768e503c2284f94bf3579e5f1dda907537e25fcd12d1f52d8"
+  },
+  {
+   "round": 4,
+   "verdict": "adopted",
+   "version": "v5",
+   "sha": "ddfffc224301bbdd9dbc92062171b64fa61e8ac42e3d978e9d628ac3f3a1179e",
+   "fitness": {
+    "base": 147,
+    "got": 200
+   },
+   "controls": {
+    "previous": true,
+    "clones": true,
+    "plain-training": true,
+    "external": true
+   },
+   "why": [],
+   "hash": "2ac2eea5f121bb305b57a9e3750da5f311bd65c408e2be13a11afc3d2ca82c6f"
+  },
+  {
+   "round": 5,
+   "verdict": "hibernated",
+   "version": "v6",
+   "sha": "8ea22d34d4162f45d363c2f4ba59e23d017b95c8e36516dba1c4bdbc125d0030",
+   "fitness": {
+    "base": 200,
+    "got": 200
+   },
+   "controls": null,
+   "why": [
+    "its score does not beat the baseline by more than the smallest gain that counts"
+   ],
+   "hash": "c832e68212fb2156293a9e95c541dc59e281944f5bdda779dc35e024195107b7"
+  },
+  {
+   "round": 6,
+   "verdict": "hibernated",
+   "version": "v6",
+   "sha": "8ea22d34d4162f45d363c2f4ba59e23d017b95c8e36516dba1c4bdbc125d0030",
+   "fitness": {
+    "base": 200,
+    "got": null
+   },
+   "controls": null,
+   "why": [
+    "this version was already tried"
+   ],
+   "hash": "43a0e8d50bbf63a06deb2796d20d898f5ff12678d6fcb32a061e5137d022ca92"
+  }
+ ],
+ "seal": "62c0352a7e95f1bb21805a4bed322d07763b16afdd1154e819e112ab614489ab"
+}
