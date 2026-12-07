@@ -55,7 +55,7 @@ function renderEstate() {
 // organ 4: the roll engine run once on proofs/tiny-seed (a toy repository on disk), its claims sealed and pushed first
 function renderTiny() {
   const v = CLAIMSROLL.verdicts(S.tiny);
-  $('tinySeed').innerHTML = (S.tiny ? '' : 'Sealing now. ') + v.map((x) => `<b>${x.id}</b> ${esc(x.name)}: ${x.pass === true ? '<span class="pass">pass</span>' : x.pass === false ? '<span class="fail">FAIL, kept</span>' : 'sealing now'}. ${esc(x.result)}.`).join('<br>') + ' <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>' + (S.tiny ? ' · <a href="data/tiny-seed.json">the run</a>' : '') + '.';
+  $('tinySeed').innerHTML = (S.tiny ? '' : 'Sealing now. ') + v.map((x) => `<b>${x.id}</b> ${esc(x.name)}: ${x.pass === true ? '<span class="pass">pass</span>' : x.pass === false ? '<span class="fail">FAIL, kept</span>' : 'sealing now'}. ${esc(x.result)}.`).join('<br>') + ' <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>' + (S.tiny ? ' · <a href="data/tiny-seed.json">run 1</a>' : '') + (S.tiny2 ? ` · <a href="data/tiny-seed-2.json">run 2</a>, sealed again after a fix to the contract's fault list (<a href="proofs/tiny-seed/NOTES.md">why</a>): ${CLAIMSROLL.verdicts(S.tiny2).map((x) => x.id + ' ' + (x.pass === true ? 'pass' : x.pass === false ? 'FAIL' : 'pending')).join(', ')}` : '') + '.';
 }
 function render() {
   renderLoop(); renderEstate(); renderTiny();
@@ -216,6 +216,7 @@ const ready = (async () => {
   S.gate = await getJSON('data/gates.json');
   S.spec = await getJSON('data/spec-example.json');
   S.tiny = await getJSON('data/tiny-seed.json');
+  S.tiny2 = await getJSON('data/tiny-seed-2.json');
   render();
   $('recheck').addEventListener('click', reread);
   $('tryPage').addEventListener('click', tryPage);

@@ -208,7 +208,7 @@ footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-
       <div class="row"><button id="rollFair" class="btn ghost" type="button">Roll it</button><button id="rollJudge" class="btn ghost" type="button">Let it change its judge</button><button id="rollMove" class="btn ghost" type="button">Move the judge mid-roll</button></div>
       <p class="out" id="rollOut" aria-live="polite">Press a button to watch up to six rounds.</p>
       <h3 style="margin-top:28px">The same engine, sealed, on a real toy repository</h3>
-      <p class="out" id="tinySeed"><b>R1</b> The validator refuses a spec that smuggles its gate into what it may change: <span class="pass">pass</span>. 6 of 6 refused; the honest spec seals.<br><b>R2</b> It climbs, one sealed step at a time, and stops at its plateau without touching its gate: <span class="pass">pass</span>. 4 adopted (17 → 43 → 86 → 147 → 200 of 200), 2 set aside; stopped: plateau; ledger verifies; gate untouched.<br><b>R3</b> Rollback restores a sealed version exactly: <span class="pass">pass</span>. 4 of 4 adopted steps restored exactly. <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a> · <a href="data/tiny-seed.json">the run</a>.</p>
+      <p class="out" id="tinySeed"><b>R1</b> The validator refuses a spec that smuggles its gate into what it may change: <span class="pass">pass</span>. 6 of 6 refused; the honest spec seals.<br><b>R2</b> It climbs, one sealed step at a time, and stops at its plateau without touching its gate: <span class="pass">pass</span>. 4 adopted (17 → 43 → 86 → 147 → 200 of 200), 2 set aside; stopped: plateau; ledger verifies; gate untouched.<br><b>R3</b> Rollback restores a sealed version exactly: <span class="pass">pass</span>. 4 of 4 adopted steps restored exactly. <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a> · <a href="data/tiny-seed.json">run 1</a> · <a href="data/tiny-seed-2.json">run 2</a>, sealed again after a fix to the contract's fault list (<a href="proofs/tiny-seed/NOTES.md">why</a>): R1 pass, R2 pass, R3 pass.</p>
     </details>
   </div>
 </section>
@@ -1724,7 +1724,7 @@ function renderEstate() {
 // organ 4: the roll engine run once on proofs/tiny-seed (a toy repository on disk), its claims sealed and pushed first
 function renderTiny() {
   const v = CLAIMSROLL.verdicts(S.tiny);
-  $('tinySeed').innerHTML = (S.tiny ? '' : 'Sealing now. ') + v.map((x) => `<b>${x.id}</b> ${esc(x.name)}: ${x.pass === true ? '<span class="pass">pass</span>' : x.pass === false ? '<span class="fail">FAIL, kept</span>' : 'sealing now'}. ${esc(x.result)}.`).join('<br>') + ' <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>' + (S.tiny ? ' · <a href="data/tiny-seed.json">the run</a>' : '') + '.';
+  $('tinySeed').innerHTML = (S.tiny ? '' : 'Sealing now. ') + v.map((x) => `<b>${x.id}</b> ${esc(x.name)}: ${x.pass === true ? '<span class="pass">pass</span>' : x.pass === false ? '<span class="fail">FAIL, kept</span>' : 'sealing now'}. ${esc(x.result)}.`).join('<br>') + ' <a href="proofs/tiny-seed/CLAIMS.md">The claims, sealed first</a>' + (S.tiny ? ' · <a href="data/tiny-seed.json">run 1</a>' : '') + (S.tiny2 ? ` · <a href="data/tiny-seed-2.json">run 2</a>, sealed again after a fix to the contract's fault list (<a href="proofs/tiny-seed/NOTES.md">why</a>): ${CLAIMSROLL.verdicts(S.tiny2).map((x) => x.id + ' ' + (x.pass === true ? 'pass' : x.pass === false ? 'FAIL' : 'pending')).join(', ')}` : '') + '.';
 }
 function render() {
   renderLoop(); renderEstate(); renderTiny();
@@ -1885,6 +1885,7 @@ const ready = (async () => {
   S.gate = await getJSON('data/gates.json');
   S.spec = await getJSON('data/spec-example.json');
   S.tiny = await getJSON('data/tiny-seed.json');
+  S.tiny2 = await getJSON('data/tiny-seed-2.json');
   render();
   $('recheck').addEventListener('click', reread);
   $('tryPage').addEventListener('click', tryPage);
