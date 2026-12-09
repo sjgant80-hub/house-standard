@@ -62,7 +62,7 @@ test('nothing on the page is dead: every control is wired, every number has a wr
 });
 
 test('the scaffold is whole, and what it makes carries the kit this repository ships', () => {
-  for (const f of ['page/template.html', 'page/app.js', 'src/claims.mjs', 'test/claims.test.mjs', 'test/page.test.mjs', 'genome/cell.mjs', 'scripts/seal.mjs', '.github/workflows/gate.yml', 'CLAIMS.md', 'README.md', 'LICENSE', 'gitignore']) assert.ok(existsSync(new URL(`scaffold/${f}`, root)), `scaffold/${f}`);
+  for (const f of ['page/template.html', 'page/app.js', 'src/claims.mjs', 'test/claims.test.mjs', 'test/page.test.mjs', 'test/light.test.mjs', 'genome/cell.mjs', 'scripts/seal.mjs', '.github/workflows/gate.yml', 'CLAIMS.md', 'README.md', 'LICENSE', 'gitignore']) assert.ok(existsSync(new URL(`scaffold/${f}`, root)), `scaffold/${f}`);
   assert.match(readFileSync(new URL('scaffold/.github/workflows/gate.yml', root), 'utf8'), /uses: sjgant80-hub\/quantum-exposure@[0-9a-f]{40}\n/, 'every repository born here re-scans each build with the quantum gate, pinned to one commit');
   assert.ok(JSON.parse(readFileSync(new URL('scaffold/data/accepted.json', root), 'utf8')).some((x) => x.path === '.github/workflows/gate.yml' && x.primitive === 'git-sha1' && x.why.length >= 10), 'the pin is written down with its reason, so the gate it runs passes on day one');
   const t = read('scaffold/page/template.html');

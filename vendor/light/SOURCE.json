@@ -10,5 +10,9 @@
   "sha256.mjs": "cf60afffd36df071b277da214ed61a7b3f4923e443bfadb06656bb7da4756bc1",
   "vault.mjs": "827cc46f9782911a7a67a44733bdebb4bd3f3f35de8287afd9b4b064b3f7d0ad",
   "dict/v1.txt": "d9a1bb41709433c7329fb1b9427a98978334b23306fe7b9bcaaa84f628de7e65"
+ },
+ "shim": {
+  "from": "sjgant80-hub/house-standard",
+  "light-store.mjs": "a26b4c63a22b12d5e34300a8119cc581062ec5438b9b0da291cb5b2a1f0d97a9"
  }
 }

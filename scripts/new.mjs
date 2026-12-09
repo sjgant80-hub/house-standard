@@ -26,6 +26,9 @@ mkdirSync(join(dest, 'vendor/house'), { recursive: true });
 for (const f of ['house.css', 'crystal.js', 'house.js']) copyFileSync(join(here, 'kit', f), join(dest, 'vendor/house', f));
 copyFileSync(join(here, 'src/standard.mjs'), join(dest, 'vendor/house/standard.mjs'));
 copyTree(join(here, 'vendor/fonts'), join(dest, 'vendor/fonts'));
+// LIGHT, the estate's inner codec (Konomi architecture, created by Thomas Frumkin), vendored read-only and pinned in SOURCE.json, with the
+// store shim: a new build is born speaking it (it writes LIGHT, reads LIGHT or old JSON), and its tests hold it to that
+for (const f of ['codec.mjs', 'packet.mjs', 'sha256.mjs', 'vault.mjs', 'light-store.mjs', 'SOURCE.json', 'NOTICE', 'dict/v1.txt']) { mkdirSync(dirname(join(dest, 'vendor/light', f)), { recursive: true }); copyFileSync(join(here, 'vendor/light', f), join(dest, 'vendor/light', f)); }
 copyFileSync(join(here, 'icon.svg'), join(dest, 'icon.svg'));
 // the builder and the gate script are this repository's own, with the new build's kernels named
 const swap = (text, from, to, block) => { const a = text.indexOf(from), b = text.indexOf(to); if (a === -1 || b === -1) stop('the builder has changed shape'); return text.slice(0, a) + block + text.slice(b); };
@@ -46,6 +49,7 @@ gates = swap(gates, 'export const GATED = [', 'const args = process.argv.slice(2
 export const NOTHING_TO_MUTATE = {
   'genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs': "the estate genome's hook template, byte for byte; gated in estate-genome",
   'vendor/house/**': 'the house kit and its ship gate, byte for byte; gated in house-standard',
+  'vendor/light/**': 'LIGHT (pinned by SHA-256 in vendor/light/SOURCE.json, held by test/light.test.mjs) and its store shim, byte for byte; the shim is mutation-gated in house-standard, the codec in konomi-tongue',
 };
 
 `).replace('gates.mjs (house-standard)', `gates.mjs (${name})`);

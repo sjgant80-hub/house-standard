@@ -15,9 +15,11 @@ export const GATED = [
   ['src/roll.mjs', ['test/roll.test.mjs']],
   ['src/tiny-seed.mjs', ['test/tiny-seed.test.mjs']],
   ['src/claims-roll.mjs', ['test/tiny-seed.test.mjs']],
+  ['vendor/light/light-store.mjs', ['test/light-store.test.mjs']],
 ];
 export const NOTHING_TO_MUTATE = {
   'genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs': "the estate genome's hook template, byte for byte; gated in estate-genome (template/genome), exercised here by the birth check in CI",
+  'vendor/light/codec.mjs, packet.mjs, sha256.mjs, vault.mjs': 'LIGHT, vendored read-only and pinned by SHA-256 in vendor/light/SOURCE.json (the test fails on any drift); the codec is mutation-gated in sjgant80-hub/konomi-tongue (light/), where it is made',
   'kit/crystal.js, kit/house.js': 'the glass: they draw and move, and decide nothing. The one sum the crystal shares with the page (which face a point of the screen is on) is tested (test/kit.test.mjs); the picture is checked in a browser',
 };
 

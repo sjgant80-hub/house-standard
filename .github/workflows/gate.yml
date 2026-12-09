@@ -19,6 +19,8 @@ jobs:
         run: node scripts/estate.mjs --check
       - name: organ 4, the tiny seed, rolled again byte for byte (once rolled)
         run: if [ -f data/tiny-seed-2.json ]; then node scripts/tiny-seed-2.mjs --check; else echo 'run 2 of the tiny seed has not been made'; fi
+      - name: the LIGHT store shim's measurement is a whole record, every verdict re-derived from its numbers
+        run: node scripts/light-store-measure.mjs --check
       - name: the committed gate record lists every gated file, each CLEAN
         run: node scripts/gates.mjs --record
       - name: the gated files, for the mutation gate below

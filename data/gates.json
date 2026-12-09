@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 489,
- "killed": 489,
+ "total": 520,
+ "killed": 520,
  "clean": true,
  "files": {
   "src/standard.mjs": {
@@ -57,10 +57,17 @@
    "killed": 33,
    "ignored": 0,
    "clean": true
+  },
+  "vendor/light/light-store.mjs": {
+   "total": 31,
+   "killed": 31,
+   "ignored": 0,
+   "clean": true
   }
  },
  "nothingToMutate": {
   "genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs": "the estate genome's hook template, byte for byte; gated in estate-genome (template/genome), exercised here by the birth check in CI",
+  "vendor/light/codec.mjs, packet.mjs, sha256.mjs, vault.mjs": "LIGHT, vendored read-only and pinned by SHA-256 in vendor/light/SOURCE.json (the test fails on any drift); the codec is mutation-gated in sjgant80-hub/konomi-tongue (light/), where it is made",
   "kit/crystal.js, kit/house.js": "the glass: they draw and move, and decide nothing. The one sum the crystal shares with the page (which face a point of the screen is on) is tested (test/kit.test.mjs); the picture is checked in a browser"
  }
 }

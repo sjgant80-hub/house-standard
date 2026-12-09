@@ -1,0 +1,550 @@
+{
+ "kind": "light-store.run",
+ "v": 1,
+ "at": "2026-12-09T16:50:26.414Z",
+ "claimsSha256": "9417f83775d3a6cbe78719aaadb69a004059d25647cbb491d7e8f8fefd42111a",
+ "listSha256": "93062cdc342719c1638d91ac5ea70064f3b1b6a4d91032fb46ff502ee2394a9d",
+ "fixtures": {
+  "total": 9,
+  "roundTrip": 9
+ },
+ "stores": [
+  {
+   "i": 1,
+   "kind": "json",
+   "bytes": 103379,
+   "light": 29306,
+   "packMs": 1143,
+   "unpackMs": 559,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 2,
+   "kind": "jsonl",
+   "bytes": 14564,
+   "light": 1423,
+   "packMs": 144,
+   "unpackMs": 68,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 3,
+   "kind": "jsonl",
+   "bytes": 5344,
+   "light": 651,
+   "packMs": 50,
+   "unpackMs": 25,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 4,
+   "kind": "jsonl",
+   "bytes": 3649,
+   "light": 1541,
+   "packMs": 40,
+   "unpackMs": 21,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 5,
+   "kind": "json",
+   "bytes": 25186,
+   "light": 5736,
+   "packMs": 272,
+   "unpackMs": 145,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 6,
+   "kind": "json",
+   "bytes": 65301,
+   "light": 18199,
+   "packMs": 692,
+   "unpackMs": 365,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 7,
+   "kind": "json",
+   "bytes": 27195,
+   "light": 4784,
+   "packMs": 273,
+   "unpackMs": 117,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 8,
+   "kind": "json",
+   "bytes": 256066,
+   "light": 50953,
+   "packMs": 2251,
+   "unpackMs": 1071,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 9,
+   "kind": "json",
+   "bytes": 5330,
+   "light": 1072,
+   "packMs": 54,
+   "unpackMs": 34,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 10,
+   "kind": "jsonl",
+   "bytes": 26678,
+   "light": 1469,
+   "packMs": 224,
+   "unpackMs": 149,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 11,
+   "kind": "json",
+   "bytes": 39936,
+   "light": 5814,
+   "packMs": 305,
+   "unpackMs": 151,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 12,
+   "kind": "json",
+   "bytes": 7087,
+   "light": 1107,
+   "packMs": 51,
+   "unpackMs": 25,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 13,
+   "kind": "json",
+   "bytes": 2569,
+   "light": 830,
+   "packMs": 21,
+   "unpackMs": 12,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 14,
+   "kind": "jsonl",
+   "bytes": 3123,
+   "light": 985,
+   "packMs": 33,
+   "unpackMs": 15,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 15,
+   "kind": "jsonl",
+   "bytes": 8245397,
+   "light": 619376,
+   "packMs": 40156,
+   "unpackMs": 18069,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 16,
+   "kind": "json",
+   "bytes": 4374,
+   "light": 556,
+   "packMs": 51,
+   "unpackMs": 12,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 17,
+   "kind": "json",
+   "bytes": 4029,
+   "light": 1306,
+   "packMs": 33,
+   "unpackMs": 21,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 18,
+   "kind": "jsonl",
+   "bytes": 2904,
+   "light": 424,
+   "packMs": 22,
+   "unpackMs": 8,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 19,
+   "kind": "jsonl",
+   "bytes": 26285,
+   "light": 7439,
+   "packMs": 164,
+   "unpackMs": 85,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 20,
+   "kind": "json",
+   "bytes": 4308,
+   "light": 849,
+   "packMs": 39,
+   "unpackMs": 11,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 21,
+   "kind": "json",
+   "bytes": 3555,
+   "light": 722,
+   "packMs": 18,
+   "unpackMs": 10,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 22,
+   "kind": "json",
+   "bytes": 10091,
+   "light": 1843,
+   "packMs": 61,
+   "unpackMs": 44,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 23,
+   "kind": "json",
+   "bytes": 11883,
+   "light": 1683,
+   "packMs": 65,
+   "unpackMs": 39,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 24,
+   "kind": "json",
+   "bytes": 22421,
+   "light": 6476,
+   "packMs": 163,
+   "unpackMs": 60,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 25,
+   "kind": "jsonl",
+   "bytes": 147968,
+   "light": 10839,
+   "packMs": 736,
+   "unpackMs": 366,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 26,
+   "kind": "jsonl",
+   "bytes": 496660,
+   "light": 184145,
+   "packMs": 4274,
+   "unpackMs": 1888,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 27,
+   "kind": "jsonl",
+   "bytes": 76865,
+   "light": 1664,
+   "packMs": 710,
+   "unpackMs": 232,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 28,
+   "kind": "jsonl",
+   "bytes": 66674,
+   "light": 4555,
+   "packMs": 610,
+   "unpackMs": 253,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 29,
+   "kind": "json",
+   "bytes": 76148,
+   "light": 13234,
+   "packMs": 909,
+   "unpackMs": 475,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 30,
+   "kind": "jsonl",
+   "bytes": 258241,
+   "light": 2572,
+   "packMs": 2162,
+   "unpackMs": 1056,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 31,
+   "kind": "json",
+   "bytes": 19134,
+   "light": 1842,
+   "packMs": 147,
+   "unpackMs": 107,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 32,
+   "kind": "jsonl",
+   "bytes": 47074,
+   "light": 1679,
+   "packMs": 441,
+   "unpackMs": 198,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 33,
+   "kind": "json",
+   "bytes": 2830,
+   "light": 552,
+   "packMs": 54,
+   "unpackMs": 25,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 34,
+   "kind": "jsonl",
+   "bytes": 58121,
+   "light": 1290,
+   "packMs": 447,
+   "unpackMs": 198,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 35,
+   "kind": "json",
+   "bytes": 4335,
+   "light": 875,
+   "packMs": 53,
+   "unpackMs": 18,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 36,
+   "kind": "jsonl",
+   "bytes": 14676,
+   "light": 651,
+   "packMs": 123,
+   "unpackMs": 67,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 37,
+   "kind": "jsonl",
+   "bytes": 33223,
+   "light": 1701,
+   "packMs": 267,
+   "unpackMs": 114,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 38,
+   "kind": "jsonl",
+   "bytes": 25078,
+   "light": 950,
+   "packMs": 173,
+   "unpackMs": 109,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 39,
+   "kind": "jsonl",
+   "bytes": 1014989,
+   "light": 4169,
+   "packMs": 5361,
+   "unpackMs": 2645,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 40,
+   "kind": "json",
+   "bytes": 60501,
+   "light": 2974,
+   "packMs": 318,
+   "unpackMs": 172,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 41,
+   "kind": "jsonl",
+   "bytes": 189020,
+   "light": 2360,
+   "packMs": 1014,
+   "unpackMs": 474,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 42,
+   "kind": "json",
+   "bytes": 10716,
+   "light": 1251,
+   "packMs": 60,
+   "unpackMs": 27,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 43,
+   "kind": "jsonl",
+   "bytes": 120052,
+   "light": 1474,
+   "packMs": 667,
+   "unpackMs": 343,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 44,
+   "kind": "json",
+   "bytes": 7905,
+   "light": 948,
+   "packMs": 43,
+   "unpackMs": 19,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 45,
+   "kind": "jsonl",
+   "bytes": 14580,
+   "light": 820,
+   "packMs": 70,
+   "unpackMs": 39,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 46,
+   "kind": "jsonl",
+   "bytes": 6893,
+   "light": 1579,
+   "packMs": 46,
+   "unpackMs": 36,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 47,
+   "kind": "json",
+   "bytes": 13288,
+   "light": 1697,
+   "packMs": 74,
+   "unpackMs": 46,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 48,
+   "kind": "json",
+   "bytes": 35227,
+   "light": 2177,
+   "packMs": 221,
+   "unpackMs": 99,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 49,
+   "kind": "json",
+   "bytes": 50851,
+   "light": 12273,
+   "packMs": 331,
+   "unpackMs": 163,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 50,
+   "kind": "json",
+   "bytes": 4135918,
+   "light": 479920,
+   "packMs": 25596,
+   "unpackMs": 11397,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 51,
+   "kind": "json",
+   "bytes": 8021,
+   "light": 1370,
+   "packMs": 58,
+   "unpackMs": 30,
+   "roundTrip": true,
+   "readsPlain": true
+  },
+  {
+   "i": 52,
+   "kind": "json",
+   "bytes": 9096,
+   "light": 1857,
+   "packMs": 74,
+   "unpackMs": 27,
+   "roundTrip": true,
+   "readsPlain": true
+  }
+ ],
+ "verdicts": [
+  {
+   "id": "LS1",
+   "pass": true,
+   "result": "9 of 9 fixtures and 52 of 52 real stores came back byte for byte"
+  },
+  {
+   "id": "LS2",
+   "pass": true,
+   "result": "median 6.96x over 52 real stores (bar 3x); 2 under the bar, 0 grew"
+  },
+  {
+   "id": "LS3",
+   "pass": true,
+   "result": "52 of 52 old plain files read back the same value"
+  }
+ ]
+}

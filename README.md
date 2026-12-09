@@ -10,7 +10,8 @@ away, and is never a wall of text.
 | **7** | rules a built page is held to, by code (`src/standard.mjs`) |
 | **5** | parts every page is built from: crystal hero, receipts, stack, glass, honest expander |
 | **0** | numbers typed by hand on the front door: each is read from the page that proves it |
-| **489 / 489** | planted bugs caught in this repository's own kernels ([the record](data/gates.json)) |
+| **520 / 520** | planted bugs caught in this repository's own kernels ([the record](data/gates.json)) |
+| **6.96x** | smaller than plain JSON at the median, on 52 real growing stores, every one back byte for byte ([the record](data/light-store-run.json)) |
 
 ## Use it
 
@@ -24,6 +25,7 @@ node scripts/read.mjs <index.html>   # can a twelve-year-old read it? school yea
 
 | Where | What |
 | --- | --- |
+| `vendor/light/` | LIGHT, the estate's own lossless codec (Konomi architecture, created by Thomas Frumkin), vendored and pinned, with `light-store.mjs`: every repository born here keeps its stores in LIGHT, reads old JSON too, and never throws on a damaged file |
 | `kit/house.css` | the token sheet and the five components |
 | `kit/crystal.js` | the hero: a 32-faced crystal ray-traced in one shader, each face bound to a receipt |
 | `kit/house.js` | the motion: rising in, numbers running up, light under the pointer |
