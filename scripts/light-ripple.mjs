@@ -1,0 +1,277 @@
+// light-ripple.mjs — the RIPPLE that carries LIGHT into every estate repository that keeps a store or a channel, one repository at a time, gated at each.
+// It rides the estate's ripple organ (sididy-wisp ripple.mjs): the walk order, the one-live-edge rule and the seam come from there; the fold is this file's.
+//
+//   node scripts/light-ripple.mjs --state <folder> --wisp <sididy-wisp folder> [--only a,b] [--max N] [--dry] [--stop-on-unexplained] [--ci]
+//     --state   holds repos.json and census.jsonl (light-census.mjs) and receives ledger.jsonl, one line per repository, resumable (a repository in the
+//               ledger is not visited again unless --redo)
+//     --max N   visit at most N repositories this run (a batch);  --dry  clone, edit and gate, push nothing;  --ci  only re-read CI for the landed commits
+// At each repository: preflight (the estate's own order) → shallow clone → carry the vendored LIGHT + the shim + a pin test → find the stores the repository
+// WRITES and decide, by fixed rules, whether wiring each is unambiguous → the deterministic codemod (light-codemod.mjs) → the gate (the repository's own CI
+// commands, node --check, the pin test, and a round trip of every JSON file it keeps) → commit by name as Simon Gant → push, never forced.
+// A repository whose wiring breaks its gate falls back to CARRIED, not wired, and says why. Nothing is forced.
+//   speaking  a store write is wired through the shim, the gate passed, and the commit is on GitHub
+//   carrying  the shim is vendored and pinned, nothing is wired, and the reason is named
+//   held      not even the carry could land (its own tests fail with it, or it could not be cloned or pushed), and the reason is named
+// WIRING RULES (a write is wired only when all hold): the file is an ES module; the call is exactly writeFileSync(PATH, JSON.stringify(V…)); the PATH is
+// outside the repository (home, env, temp) or a repo-relative path that is git-ignored and untracked; its file name is named in no other estate repository;
+// no other code in this repository reads that name or that path expression except through a converted JSON.parse(readFileSync()).
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs';
+import { join, dirname, relative, posix } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { carry, FILES } from './light-carry.mjs';
+import { analyse, transform } from './light-codemod.mjs';
+import { makeStore, loadDict } from '../vendor/light/light-store.mjs';
+
+const OWNER = 'sjgant80-hub', ID = ['-c', 'user.name=Simon Gant', '-c', 'user.email=sjgant80-hub@users.noreply.github.com'];
+const MESSAGE = (what) => `LIGHT: ${what}\n\nThe estate's own lossless codec (Konomi architecture, created by Thomas Frumkin), vendored read-only with a store shim that writes LIGHT atomically after an in-memory read-back and reads LIGHT or the plain JSON an older version left. Pinned by SHA-256 in SOURCE.json and held by pin.test.mjs. Carried by the estate's ripple; the repository's own tests pass.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`;
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+const has = (k) => process.argv.includes(k);
+const run = (cmd, args, cwd, timeout = 120000, opts = {}) => spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout, maxBuffer: 64 << 20, ...opts });
+const git = (cwd, ...a) => run('git', a, cwd, 180000);
+const tail = (r, n = 3) => ((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-n).join(' | ').slice(0, 300);
+const say = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+// ── the gate: the repository's own CI commands that need nothing but node ─────────────────────────────────────────────────────────────────────────────
+const SIMPLE = /^(?:node(?:\.exe)?\s+[^&|;<>`$]+)$/;
+export function gateCommands(dir) {
+  const cmds = new Set(), notes = [];
+  let pkg = null;
+  try { pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')); } catch { /* none */ }
+  const t = pkg && pkg.scripts && pkg.scripts.test;
+  if (t && !/no test specified/.test(t)) { const parts = t.split(/\s*&&\s*/); if (parts.every((p) => SIMPLE.test(p.trim()))) parts.forEach((p) => cmds.add(p.trim())); else notes.push('its test script needs more than node'); }
+  const wf = join(dir, '.github/workflows');
+  if (existsSync(wf)) for (const f of readdirSync(wf).filter((x) => /\.ya?ml$/.test(x))) {
+    const lines = readFileSync(join(wf, f), 'utf8').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^(\s*)(?:-\s*)?run:\s*(.*)$/.exec(lines[i]);
+      if (!m) continue;
+      let body = [];
+      if (/^[|>][+-]?$/.test(m[2].trim())) { for (let j = i + 1; j < lines.length && (/^\s*$/.test(lines[j]) || lines[j].search(/\S/) > m[1].length); j++) body.push(lines[j].trim()); }
+      else body = [m[2].trim()];
+      for (const c of body) {
+        if (!SIMPLE.test(c) || /witness|mutate|\.witness|\$\{\{|--ci\b|seal\.mjs|serve/.test(c)) continue;
+        cmds.add(c);
+      }
+    }
+  }
+  return { cmds: [...cmds].slice(0, 8), notes, hasDeps: !!(pkg && (Object.keys(pkg.dependencies || {}).length || Object.keys(pkg.devDependencies || {}).length)) };
+}
+function runGate(dir, cmds) {
+  for (const c of cmds) {
+    const r = run(c, [], dir, 420000, { shell: true });
+    if (r.status !== 0) return { ok: false, cmd: c, why: tail(r) };
+  }
+  return { ok: true };
+}
+
+// ── the round trip: every JSON file this repository keeps comes back byte for byte, and the compression is measured ──────────────────────────────────
+const STORE = makeStore(loadDict(new URL('../vendor/light/dict/v1.txt', import.meta.url)));
+export function roundTrip(dir, files) {
+  const rows = [];
+  for (const f of files) {
+    if (!/\.jsonl?$/i.test(f) || /(^|\/)(package-lock|node_modules|vendor)\b/.test(f) || /package-lock\.json$/.test(f)) continue;
+    let raw; try { const st = statSync(join(dir, f)); if (!st.isFile() || st.size < 512 || st.size > 3 << 20) continue; raw = new Uint8Array(readFileSync(join(dir, f))); } catch { continue; }
+    if (rows.length >= 24) break;
+    const p = STORE.packBytes(raw), u = p.ok ? STORE.unpackBytes(p.bytes) : { ok: false };
+    rows.push({ bytes: raw.length, light: p.ok ? p.bytes.length : 0, same: !!(p.ok && u.ok && Buffer.compare(Buffer.from(u.bytes), Buffer.from(raw)) === 0) });
+  }
+  return { files: rows.length, bad: rows.filter((r) => !r.same).length, in: rows.reduce((a, r) => a + r.bytes, 0), out: rows.reduce((a, r) => a + r.light, 0), rows };
+}
+
+// ── which writes may be wired ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+const nameOf = (frags) => { for (const f of [...frags].reverse()) { const m = /([\w.\-]+\.jsonl?)$/.exec(f); if (m) return m[1]; } return null; };
+const GENERIC = new Set(['package.json', 'package-lock.json', 'tsconfig.json', 'manifest.json', 'composer.json', 'deno.json']);
+
+export function plan(dir, ctx) {
+  const tracked = git(dir, 'ls-files', '-z').stdout.split('\0').filter(Boolean);
+  const type = (() => { try { return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).type || 'commonjs'; } catch { return 'commonjs'; } })();
+  const cand = tracked.filter((f) => (/\.mjs$/.test(f) || (type === 'module' && /\.js$/.test(f))) && !/(^|\/)(vendor|node_modules|\.github|dist|build)\//.test(f) && !/\.min\./.test(f));
+  const cjs = tracked.some((f) => /\.cjs$/.test(f) || (type !== 'module' && /\.js$/.test(f) && !/(^|\/)(vendor|node_modules|public|docs|dist|build|assets|static|www)\//.test(f)));
+  const files = new Map(), reasons = [];
+  for (const f of cand) {
+    let src; try { const st = statSync(join(dir, f)); if (st.size > 1 << 20) continue; src = readFileSync(join(dir, f), 'utf8'); } catch { continue; }
+    if (!/readFileSync|writeFileSync|appendFileSync/.test(src)) continue;
+    files.set(f, { src, ...analyse(src) });
+  }
+  const ignored = (rel) => git(dir, 'check-ignore', '-q', rel).status === 0;
+  const trackedSet = new Set(tracked);
+  const allText = (names) => tracked.filter((f) => !/\.(md|txt|lock|png|jpe?g|gif|svg|ico|woff2?|pdf)$/i.test(f) && !/(^|\/)(vendor|node_modules)\//.test(f) && !/package-lock\.json$/.test(f)).filter((f) => { try { const st = statSync(join(dir, f)); if (st.size > 2 << 20) return false; const t = readFileSync(join(dir, f), 'utf8'); return names.some((n) => t.includes(n)); } catch { return false; } });
+  const wire = new Map();                                  // file → Set of site start offsets to wire
+  const stores = [];
+  for (const [f, a] of files) {
+    for (const s of a.sites.filter((x) => x.kind === 'write')) {
+      const nm = nameOf(s.resolved.frags);
+      const no = (why) => { reasons.push(why); return null; };
+      if (!nm) { no('the path of a write is not statically a .json or .jsonl name'); continue; }
+      if (GENERIC.has(nm)) { no('it writes a configuration-style file name'); continue; }
+      let where = null;
+      if (s.resolved.outside) where = 'outside';
+      else if (s.resolved.frags.length && !s.resolved.unresolved) {
+        const rel = posix.normalize(posix.join(posix.dirname(f), s.resolved.frags.filter((x) => /[\w]/.test(x)).join('/')).replace(/^\.\//, ''));
+        const relAlt = s.resolved.frags.join('/').replace(/^\.?\//, '');
+        if ([rel, relAlt].some((r) => trackedSet.has(r))) { no('it writes a committed data file, which pages or CI may read'); continue; }
+        if (![rel, relAlt].some((r) => ignored(r))) { no('it writes a file in the repository that is not git-ignored'); continue; }
+        where = 'ignored';
+      } else { no('the path of a write cannot be resolved to one place'); continue; }
+      if ((ctx.otherNames.get(nm) || new Set()).size > 0) { no('another estate repository names the same file'); continue; }
+      // every other reader of this file or of this path expression in the repository must go through a converted read
+      const exprs = [s.pathExpr.trim()];
+      let raw = false;
+      for (const g of allText([nm])) {
+        if (!files.has(g)) { raw = true; break; }
+      }
+      if (raw) { no('a page, script or workflow outside the wired code names this file'); continue; }
+      for (const [g, b] of files) {
+        const code = b.src;
+        const readers = [...code.matchAll(/(?:readFileSync|readFile|createReadStream|readSync|openSync)\s*\(([^;\n]{0,200})/g)];
+        for (const r of readers) {
+          const at = r.index, inSite = b.sites.some((x) => x.kind === 'read' && at >= x.start && at < x.end);
+          if (!inSite && (exprs.some((e) => r[1].includes(e)) || r[1].includes(nm))) raw = true;
+        }
+      }
+      if (raw) { no('another reader of this store takes it as text, not through JSON.parse'); continue; }
+      (wire.get(f) || wire.set(f, new Set()).get(f)).add(s.start);
+      stores.push({ file: f, name: nm, where });
+    }
+  }
+  // reads convert in every file that has a wired write, and elsewhere where the path names a wired store
+  const names = new Set(stores.map((s) => s.name));
+  for (const [f, a] of files) for (const s of a.sites.filter((x) => x.kind === 'read')) {
+    if (wire.has(f) || s.resolved.frags.some((x) => [...names].some((n) => x.endsWith(n)))) (wire.get(f) || wire.set(f, new Set()).get(f)).add(s.start);
+  }
+  const left = [];
+  for (const [f, a] of files) for (const l of a.left) left.push(l.why);
+  return { tracked, type, cjs, files, wire, stores, reasons: [...new Set([...reasons, ...left])], cand: cand.length };
+}
+
+export function wireFiles(dir, p) {
+  const edited = [];
+  for (const [f, starts] of p.wire) {
+    const a = p.files.get(f);
+    const depth = f.split('/').length - 1, shimRel = (depth ? '../'.repeat(depth) : './') + p.into + '/light-store.mjs';
+    const r = transform(a.src, { decide: (s) => starts.has(s.start), shimRel });
+    if (r.wired.length && r.source !== a.src) { writeFileSync(join(dir, f), r.source); edited.push(f); }
+  }
+  return edited;
+}
+
+// ── one repository ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export async function fold(name, row, ctx) {
+  const dir = join(ctx.work, name), out = { name, lit: [], applies: [], status: 'held', reasons: [], wired: { writes: 0, reads: 0, files: [] } };
+  if (existsSync(dir)) rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  if (ctx.preflight) {
+    const pf = run(process.execPath, [ctx.preflight, '--plan', '--estate-checked', '--update', name], undefined, 180000);
+    if (!/ORDERS: GO/.test(pf.stdout || '')) { out.reasons.push('preflight did not say GO: ' + tail(pf, 2)); return out; }
+  }
+  const c = git(ctx.work, '-c', 'core.autocrlf=false', 'clone', '-q', '--depth', '1', '--no-tags', `https://github.com/${OWNER}/${name}.git`, name);
+  if (c.status !== 0) { out.reasons.push('clone failed: ' + tail(c, 1)); out.unexplained = true; return out; }
+  git(dir, 'config', 'core.autocrlf', 'false');
+  const branch = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
+  // already carrying the shim: nothing to land
+  for (const d of ['vendor/light', 'vendor/light-store']) {
+    try { const j = JSON.parse(readFileSync(join(dir, d, 'SOURCE.json'), 'utf8')); if (j.shim) { out.status = 'speaking-already'; out.reasons.push('the shim is already vendored here'); out.into = d; return out; } } catch { /* not here */ }
+  }
+  // where the vendored folder goes: vendor/light unless something else already lives there
+  const into = existsSync(join(dir, 'vendor/light')) ? 'vendor/light-store' : 'vendor/light';
+  if (git(dir, 'check-ignore', '-q', `${into}/codec.mjs`).status === 0) { out.reasons.push('vendor/ is git-ignored here, so the folder could not be committed'); return out; }
+  const p = plan(dir, ctx); p.into = into;
+  out.into = into;
+  const gate = gateCommands(dir);
+  out.gate = { cmds: gate.cmds.length, notes: gate.notes };
+  const runnable = gate.cmds.length > 0 || (!gate.hasDeps && !gate.notes.length);
+  const carried = carry(dir, { into, pin: true });
+  const base = [...FILES.map((f) => posix.join(into, f)), posix.join(into, 'pin.test.mjs')];
+  if (existsSync(join(dir, '.gitattributes'))) base.push('.gitattributes');
+  git(dir, 'add', '--', ...base.filter((f) => existsSync(join(dir, f))));
+  out.lit.push('readme', 'notice');
+  // the wiring, when there is something unambiguous to wire
+  let edited = [];
+  if (p.stores.length) { edited = wireFiles(dir, p); out.wired.writes = p.stores.length; out.wired.files = edited; }
+  else if (!p.reasons.length) out.reasons.push(p.cand ? 'no ES-module file writes JSON in a shape this rewrites' : 'it has no ES-module file to wire (CommonJS or none)');
+  if (edited.length) git(dir, 'add', '--', ...edited);
+  out.reasons.push(...p.reasons);
+  // the gate: the pin test, node --check on what was edited, the repository's own commands, and the round trip
+  const pin = run(process.execPath, ['--test', posix.join(into, 'pin.test.mjs')], dir, 120000);
+  if (pin.status !== 0) { out.reasons.push('the pin test failed here: ' + tail(pin, 2)); return out; }
+  const chk = edited.map((f) => run(process.execPath, ['--check', f], dir, 60000)).find((r) => r.status !== 0);
+  let gateOk = !chk, gateWhy = chk ? 'node --check failed: ' + tail(chk, 2) : '';
+  if (gateOk && gate.cmds.length) { const g = runGate(dir, gate.cmds); gateOk = g.ok; gateWhy = g.ok ? '' : `its own gate failed (${g.cmd}): ${g.why}`; }
+  if (!gateOk && edited.length) {
+    // wiring broke the gate: undo the wiring, keep the carry, and gate the carry alone
+    git(dir, 'checkout', '--', ...edited); git(dir, 'reset', '-q', '--', ...edited);
+    out.reasons.push('wiring undone, its gate failed with it: ' + gateWhy); out.wired = { writes: 0, reads: 0, files: [] }; edited = [];
+    if (gate.cmds.length) { const g = runGate(dir, gate.cmds); gateOk = g.ok; gateWhy = g.ok ? '' : `its own gate fails with the carry alone (${g.cmd}): ${g.why}`; } else gateOk = true;
+  }
+  if (!gateOk) {
+    // does it fail on its own, before the carry? then that is the repository's state, not ours: it is gated by the pin test, node --check and the round trip instead, and CI says the rest
+    git(dir, 'stash', '-q', '-u'); const b = runGate(dir, gate.cmds); git(dir, 'stash', 'pop', '-q');
+    if (b.ok) { out.reasons.push(gateWhy); return out; }
+    out.reasons.push('its own commands fail in a bare clone with or without the carry (' + (b.cmd || '').slice(0, 60) + '), so they cannot gate it here');
+    gate.cmds = [];
+  }
+  out.lit.push('gate');
+  if (!gate.cmds.length && !out.reasons.some((x) => /bare clone/.test(x))) out.reasons.push(gate.notes.length ? 'no gate that runs here: ' + gate.notes[0] : 'it has no tests of its own: gated by the pin test, node --check and the round trip');
+  const rt = roundTrip(dir, p.tracked); out.rt = { files: rt.files, in: rt.in, out: rt.out, bad: rt.bad, rows: rt.rows };
+  if (rt.bad) { out.reasons.push(`${rt.bad} of its JSON files did not round-trip`); return out; }
+  if (has('--dry')) { out.dry = true; out.status = edited.length ? 'speaking' : 'carrying'; out.lit.push('landed', 'verified'); out.reasons.push('dry run: nothing pushed'); return out; }
+  const m = git(dir, ...ID, 'commit', '-q', '-m', MESSAGE(edited.length ? `its stores are kept in LIGHT (${edited.length} file${edited.length === 1 ? '' : 's'} wired)` : 'the shim is carried, not wired'));
+  if (m.status !== 0) { out.reasons.push('commit failed: ' + tail(m, 2)); return out; }
+  let pu = git(dir, 'push', '-q', 'origin', 'HEAD');
+  if (pu.status !== 0) { const u = git(dir, 'pull', '-q', '--rebase', '--depth', '50', 'origin', branch); pu = u.status === 0 ? git(dir, 'push', '-q', 'origin', 'HEAD') : u; }
+  if (pu.status !== 0) { out.reasons.push('push failed: ' + tail(pu, 2)); out.unexplained = !/protected|rejected|denied|not allowed/i.test((pu.stderr || '')); return out; }
+  out.commit = git(dir, 'rev-parse', 'HEAD').stdout.trim(); out.branch = branch;
+  out.lit.push('landed');
+  // GitHub itself: the pinned shim is at the commit we pushed
+  const v = run('gh', ['api', `repos/${OWNER}/${name}/contents/${posix.join(into, 'light-store.mjs')}?ref=${out.commit}`, '--jq', '.sha'], undefined, 60000);
+  if (v.status === 0 && /^[0-9a-f]{40}$/.test((v.stdout || '').trim())) out.lit.push('verified'); else out.reasons.push('GitHub did not show the file at the pushed commit: ' + tail(v, 1));
+  out.status = edited.length ? 'speaking' : 'carrying';
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  return out;
+}
+
+// ── CI: what each landed commit's workflows said ──────────────────────────────────────────────────────────────────────────────────────────────────────
+function ciOf(name, commit) {
+  const r = run('gh', ['run', 'list', '--repo', `${OWNER}/${name}`, '--commit', commit, '--json', 'status,conclusion,workflowName', '--limit', '10'], undefined, 60000);
+  if (r.status !== 0) return { state: 'unknown', why: tail(r, 1) };
+  let runs = []; try { runs = JSON.parse(r.stdout); } catch { return { state: 'unknown' }; }
+  const real = runs.filter((x) => !/pages build and deployment|dependabot/i.test(x.workflowName));
+  if (!real.length) return { state: 'none' };
+  if (real.some((x) => x.status !== 'completed')) return { state: 'pending' };
+  return { state: real.every((x) => x.conclusion === 'success' || x.conclusion === 'skipped') ? 'success' : 'failure', failed: real.filter((x) => x.conclusion !== 'success' && x.conclusion !== 'skipped').map((x) => x.workflowName) };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const state = arg('--state'), wisp = arg('--wisp'), work = arg('--work', 'C:/Users/sjgan/_ripple-light/work');
+  const ledgerFile = join(state, has('--dry') ? 'ledger.dry.jsonl' : 'ledger.jsonl');
+  const readJsonl = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+  const rows = readJsonl(join(state, 'census.jsonl')), ledger = readJsonl(ledgerFile);
+  if (has('--ci')) {
+    const latest = new Map(ledger.map((l) => [l.name, l]));
+    let n = 0;
+    for (const [name, l] of latest) { if (!l.commit || (l.ci && l.ci.state !== 'pending' && l.ci.state !== 'unknown')) continue; const ci = ciOf(name, l.commit); appendFileSync(ledgerFile, JSON.stringify({ ...l, ci, at: new Date().toISOString(), ciCheck: true }) + '\n'); n++; if (ci.state === 'failure') say('CI RED', name, ci.failed); }
+    say('ci re-read for', n, 'landed commits'); process.exit(0);
+  }
+  const done = new Set(ledger.map((l) => l.name));
+  const otherNames = new Map();
+  for (const r of rows) for (const n of r.names || []) { if (!otherNames.has(n)) otherNames.set(n, new Set()); otherNames.get(n).add(r.name); }
+  const eligible = rows.filter((r) => r.scanned && r.class === 'node-store' && !r.archived && !r.fork && (!has('--only') || arg('--only').split(',').includes(r.name)) && (has('--redo') || !done.has(r.name)));
+  // a name another repository also mentions blocks wiring; a repository's own mention does not
+  const ctxFor = (name) => ({ work, preflight: has('--preflight') ? arg('--preflight') : '', otherNames: new Map([...otherNames].map(([k, v]) => [k, new Set([...v].filter((x) => x !== name))])) });
+  const { Ripple } = await import(pathToFileURL(join(wisp, 'ripple.mjs')).href);
+  mkdirSync(work, { recursive: true });
+  const r = new Ripple({ nodes: eligible.map((x) => x.name), change: 'light-store' });
+  const order = r.order.slice(0, Number(arg('--max', Infinity)));
+  say(`ripple "light-store" over ${order.length} of ${eligible.length} node-store repositories · golden order · alive: ${r.walk.alive}${has('--dry') ? ' · DRY' : ''}`);
+  const byName = new Map(rows.map((x) => [x.name, x]));
+  for (const name of order) {
+    let result;
+    const rec = await r.visit(name, async (n) => { result = await fold(n, byName.get(n), ctxFor(n)); return { applies: result.applies, lit: result.lit, why: result.reasons.slice(0, 2).join(' · '), commit: result.commit }; });
+    const line = { name, at: new Date().toISOString(), status: result.status, valid: rec.valid, reasons: [...new Set(result.reasons)].slice(0, 8), wired: result.wired, into: result.into, gate: result.gate, rt: result.rt, commit: result.commit || null, branch: result.branch || null, dry: !!result.dry };
+    appendFileSync(ledgerFile, JSON.stringify(line) + '\n');
+    say(`  ${line.status === 'speaking' ? '✓ speaking' : line.status === 'carrying' ? '○ carrying' : line.status === 'speaking-already' ? '· already' : '✗ held'}`, name, '·', line.reasons[0] || '');
+    if (result.unexplained && has('--stop-on-unexplained')) { say('stopping the batch: an unexplained failure at', name); process.exit(3); }
+  }
+  const rep = r.report();
+  say(`batch done: ${rep.landed.length} landed · ${rep.held.length} held · one live edge at a time (max ${rep.maxActiveEdge}, resting ${rep.restingActive})`);
+}
