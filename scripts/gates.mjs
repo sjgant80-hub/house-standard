@@ -16,6 +16,7 @@ export const GATED = [
   ['src/tiny-seed.mjs', ['test/tiny-seed.test.mjs']],
   ['src/claims-roll.mjs', ['test/tiny-seed.test.mjs']],
   ['vendor/light/light-store.mjs', ['test/light-store.test.mjs']],
+  ['scripts/light-codemod.mjs', ['test/light-codemod.test.mjs']],
 ];
 export const NOTHING_TO_MUTATE = {
   'genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs': "the estate genome's hook template, byte for byte; gated in estate-genome (template/genome), exercised here by the birth check in CI",

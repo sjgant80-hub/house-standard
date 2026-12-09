@@ -135,3 +135,56 @@ test('applied twice, a transform changes nothing the second time; two sites on o
   assert.equal(twice.source, once.source);
   assert.equal(parses(once.source), '');
 });
+
+test('shapes with the wrong number of arguments are left exactly alone', () => {
+  const t = (s) => transform(s, { decide: yes }).source;
+  for (const s of ["JSON.parse(readFileSync())", "JSON.parse(readFileSync(p, 'utf8', x))", "writeFileSync(f, JSON.stringify())", "writeFileSync(f, JSON.stringify(a, null, 2, 3))", "writeFileSync(f, JSON.stringify(a, replacerFn))", "writeFileSync(JSON.stringify(a))", "writeFileSync(f, JSON.stringify(a), 'utf8', x)", "writeFileSync(f, x + JSON.stringify(v))", "JSON.parse(x + readFileSync(p, 'utf8'))"]) assert.equal(t(s), s, s);
+  assert.equal(transform("writeFile(f)", { decide: yes }).left.length, 0, 'a writeFile with no data is nothing to say about');
+  assert.equal(transform("writeFile(f, text)", { decide: yes }).left.length, 0, 'an async write that is not JSON is not this tool\'s business');
+});
+
+test('resolveTarget follows a definition through brackets, braces and lines, and stops after three steps', () => {
+  const src = "const A = join(HOME, [x, y].join('/'), { a: 1, b: 2 }.c, 'a-file.json');\nconst B = A;\nconst C = B;\nconst D = C;\nconst E = D;\nconst F = join(HOME,\n  'multi.json');\nconst G = HOME +\n  'op.json';\nconst H = 'plain.json'\nconst I = 'next.json'\n";
+  assert.ok(resolveTarget('A', src).frags.includes('a-file.json'));
+  assert.ok(resolveTarget('C', src).frags.includes('a-file.json'), 'two steps are followed');
+  const d = resolveTarget('D', src);
+  assert.equal(d.frags.includes('a-file.json'), false, 'three steps are not');
+  assert.equal(d.unresolved, true);
+  assert.ok(resolveTarget('F', src).frags.includes('multi.json'), 'a call that runs over two lines');
+  assert.ok(resolveTarget('G', src).frags.includes('op.json'), 'a line that ends on an operator goes on');
+  assert.deepEqual(resolveTarget('H', src).frags, ['plain.json'], 'a line that ends a definition ends it');
+});
+
+test('codeMask: a { or $ in template text is not a ${…}; braces inside one do not end it; an unterminated regex ends at its line', () => {
+  const code = (s) => { const m = codeMask(s); return [...s].filter((_, i) => m[i]).join(''); };
+  const a = code("g(`{ z( } $ y( ${h(1)} `)");
+  assert.ok(a.includes('g(') && a.includes('h(1)'));
+  assert.ok(!a.includes('z(') && !a.includes('y('));
+  assert.ok(code("g(`${ {a: 1}.a + f(3) }`, h(2))").includes('f(3)'), 'code after an inner object, still inside the ${…}');
+  const b = code("x = /abc\ncall(y)");
+  assert.ok(b.includes('call(y)'), 'an unterminated regex does not swallow the next line');
+  assert.ok(code("/a(/.test(s)").includes('.test(s)'), 'a regex at the very start of a file');
+  assert.ok(!code("/a(/.test(s)").includes('a('));
+  assert.ok(code("a = b / c(d) / e").includes('c(d)'), 'a division is not a regex');
+});
+
+test('the import goes at the top when code comes before the first import', () => {
+  const r = transform("const x = 1;\nimport a from 'a';\nconst v = JSON.parse(readFileSync(p, 'utf8'));\n", { decide: yes }).source;
+  assert.ok(r.startsWith("import { loadJson }"), r.slice(0, 60));
+});
+
+test('splitArgs and calls: empty arguments are dropped, brackets of every kind hold their commas, a call that never closes is skipped', () => {
+  const s = "f(a, , b, [c, d], {e: 1, g: 2}, (h, i))", m = codeMask(s);
+  assert.deepEqual(splitArgs(s, m, 2, s.length - 1).map((a) => a.text), ['a', 'b', '[c, d]', '{e: 1, g: 2}', '(h, i)']);
+  assert.deepEqual(splitArgs('   ', codeMask('   '), 0, 3), []);
+  assert.deepEqual(calls('readFileSync(a, b', codeMask('readFileSync(a, b'), 'readFileSync'), []);
+  assert.deepEqual(calls('x(1, 2) y(3)', codeMask('x(1, 2) y(3)'), 'y').map((c) => c.args[0].text), ['3']);
+});
+
+test('a definition ends at the bracket that closes what it sat in', () => {
+  const r = (src, id) => resolveTarget(id, src).frags;
+  assert.deepEqual(r("foo(sent: 'a.json') + 'trailer.json'", 'sent'), ['a.json']);
+  assert.deepEqual(r("[sent: 'b.json'] + 'trailer.json'", 'sent'), ['b.json']);
+  assert.deepEqual(r("{ sent: 'c.json' } + 'trailer.json'", 'sent'), ['c.json']);
+  assert.deepEqual(r("const sent = 'd.json'; const z = 'trailer.json';", 'sent'), ['d.json']);
+});

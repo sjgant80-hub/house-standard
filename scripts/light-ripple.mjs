@@ -15,7 +15,7 @@
 // WIRING RULES (a write is wired only when all hold): the file is an ES module; the call is exactly writeFileSync(PATH, JSON.stringify(V…)); the PATH is
 // outside the repository (home, env, temp) or a repo-relative path that is git-ignored and untracked; its file name is named in no other estate repository;
 // no other code in this repository reads that name or that path expression except through a converted JSON.parse(readFileSync()).
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, posix } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -57,9 +57,23 @@ export function gateCommands(dir) {
   }
   return { cmds: [...cmds].slice(0, 8), notes, hasDeps: !!(pkg && (Object.keys(pkg.dependencies || {}).length || Object.keys(pkg.devDependencies || {}).length)) };
 }
-function runGate(dir, cmds) {
+// a gate command runs with its whole process tree on a clock: spawnSync's timeout kills the shell on Windows and not what the shell started, and then waits for ever
+function runTimed(cmd, cwd, ms) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, { cwd, shell: true, windowsHide: true });
+    let out = '', done = false, t = null;
+    const finish = (status, timedOut) => { if (done) return; done = true; clearTimeout(t); resolve({ status, stdout: out, stderr: '', timedOut }); };
+    const keep = (d) => { out += d; if (out.length > 400000) out = out.slice(-200000); };
+    child.stdout.on('data', keep); child.stderr.on('data', keep);
+    t = setTimeout(() => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); else child.kill('SIGKILL'); } catch { /* gone */ } finish(124, true); }, ms);
+    child.on('close', (code) => finish(code, false));
+    child.on('error', () => finish(1, false));
+  });
+}
+async function runGate(dir, cmds) {
   for (const c of cmds) {
-    const r = run(c, [], dir, 420000, { shell: true });
+    const r = await runTimed(c, dir, 300000);
+    if (r.timedOut) return { ok: false, cmd: c, why: 'it did not finish in five minutes here', timedOut: true };
     if (r.status !== 0) return { ok: false, cmd: c, why: tail(r) };
   }
   return { ok: true };
@@ -82,6 +96,11 @@ export function roundTrip(dir, files) {
 // ── which writes may be wired ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const nameOf = (frags) => { for (const f of [...frags].reverse()) { const m = /([\w.\-]+\.jsonl?)$/.exec(f); if (m) return m[1]; } return null; };
 const GENERIC = new Set(['package.json', 'package-lock.json', 'tsconfig.json', 'manifest.json', 'composer.json', 'deno.json']);
+// a file a person reads, or one that holds a credential, stays text: a store is wired only when its name says it is a store
+export const isTest = (f) => /(^|\/)(test|tests|__tests__)\//.test(f) || /\.(test|spec)\.[mc]?[jt]s$/.test(f);
+export const KEEP_AS_TEXT = /key|secret|token|cred|passw|auth|\.env|report|summary|morning|brief|digest|readme|seal|release|changelog|license|notice|credits?\b|config|settings|prefs|manifest|champion|result|output/i;
+// a folder a build writes its products into: what lands there is read by pages, people or customers
+export const OUTPUT_DIR = /(^|\/)(dist|build|public|docs|out|output|outputs|site|www|release|releases|clients?|artifacts?|exports?|generated|samples?|examples?)(\/|$)/i;
 
 export function plan(dir, ctx) {
   const tracked = git(dir, 'ls-files', '-z').stdout.split('\0').filter(Boolean);
@@ -100,11 +119,14 @@ export function plan(dir, ctx) {
   const wire = new Map();                                  // file → Set of site start offsets to wire
   const stores = [];
   for (const [f, a] of files) {
+    if (isTest(f)) continue;
     for (const s of a.sites.filter((x) => x.kind === 'write')) {
       const nm = nameOf(s.resolved.frags);
       const no = (why) => { reasons.push(why); return null; };
-      if (!nm) { no('the path of a write is not statically a .json or .jsonl name'); continue; }
+      if (!nm || /^[-_]/.test(nm)) { no('the path of a write is not statically a .json or .jsonl name'); continue; }
       if (GENERIC.has(nm)) { no('it writes a configuration-style file name'); continue; }
+      if (KEEP_AS_TEXT.test(nm)) { no('the file name says a credential, a report, a configuration or a result: it is kept as text'); continue; }
+      if (s.resolved.frags.some((x) => OUTPUT_DIR.test(x)) || OUTPUT_DIR.test(s.pathExpr)) { no('it writes into an output folder, where a page, a person or a customer reads it'); continue; }
       let where = null;
       if (s.resolved.outside) where = 'outside';
       else if (s.resolved.frags.length && !s.resolved.unresolved) {
@@ -138,6 +160,7 @@ export function plan(dir, ctx) {
   // reads convert in every file that has a wired write, and elsewhere where the path names a wired store
   const names = new Set(stores.map((s) => s.name));
   for (const [f, a] of files) for (const s of a.sites.filter((x) => x.kind === 'read')) {
+    if (isTest(f)) continue;
     if (wire.has(f) || s.resolved.frags.some((x) => [...names].some((n) => x.endsWith(n)))) (wire.get(f) || wire.set(f, new Set()).get(f)).add(s.start);
   }
   const left = [];
@@ -146,13 +169,15 @@ export function plan(dir, ctx) {
 }
 
 export function wireFiles(dir, p) {
-  const edited = [];
+  const edited = [], why = [];
   for (const [f, starts] of p.wire) {
     const a = p.files.get(f);
     const depth = f.split('/').length - 1, shimRel = (depth ? '../'.repeat(depth) : './') + p.into + '/light-store.mjs';
     const r = transform(a.src, { decide: (s) => starts.has(s.start), shimRel });
     if (r.wired.length && r.source !== a.src) { writeFileSync(join(dir, f), r.source); edited.push(f); }
+    else why.push(...r.left.filter((l) => /already uses the names/.test(l.why)).map((l) => l.why));
   }
+  wireFiles.why = why;
   return edited;
 }
 
@@ -177,6 +202,10 @@ export async function fold(name, row, ctx) {
   if (git(dir, 'check-ignore', '-q', `${into}/codec.mjs`).status === 0) { out.reasons.push('vendor/ is git-ignored here, so the folder could not be committed'); return out; }
   const p = plan(dir, ctx); p.into = into;
   out.into = into;
+  if (has('--analyse')) {   // what would be wired, and why not: nothing is carried, gated or pushed
+    out.status = p.stores.length ? 'wireable' : 'carrying'; out.reasons.push(...p.reasons); out.analysis = { stores: p.stores, cand: p.cand, sites: [...p.files].reduce((n, [, a]) => n + a.sites.length, 0), wiredFiles: [...p.wire.keys()] };
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); return out;
+  }
   const gate = gateCommands(dir);
   out.gate = { cmds: gate.cmds.length, notes: gate.notes };
   const runnable = gate.cmds.length > 0 || (!gate.hasDeps && !gate.notes.length);
@@ -187,7 +216,14 @@ export async function fold(name, row, ctx) {
   out.lit.push('readme', 'notice');
   // the wiring, when there is something unambiguous to wire
   let edited = [];
-  if (p.stores.length) { edited = wireFiles(dir, p); out.wired.writes = p.stores.length; out.wired.files = edited; }
+  // a package that lists its files must list the shim folder, or the published package would not hold what its code imports
+  let listed = null, ignored = '';
+  try { listed = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).files; } catch { /* no package.json */ }
+  try { ignored = readFileSync(join(dir, '.npmignore'), 'utf8'); } catch { /* none */ }
+  if (p.stores.length && ((Array.isArray(listed) && !listed.some((x) => { const s = String(x).replace(/^\.\//, '').replace(/\/\*{0,2}$/, ''); return s === '' || into === s || into.startsWith(s + '/'); })) || /^\/?vendor\/?\s*$/m.test(ignored))) {
+    p.stores = []; p.wire = new Map(); p.reasons.push('its published package leaves out the shim folder, so wiring would break what it publishes');
+  }
+  if (p.stores.length) { edited = wireFiles(dir, p); out.wired.writes = p.stores.length; out.wired.files = edited; out.reasons.push(...wireFiles.why); }
   else if (!p.reasons.length) out.reasons.push(p.cand ? 'no ES-module file writes JSON in a shape this rewrites' : 'it has no ES-module file to wire (CommonJS or none)');
   if (edited.length) git(dir, 'add', '--', ...edited);
   out.reasons.push(...p.reasons);
@@ -196,18 +232,19 @@ export async function fold(name, row, ctx) {
   if (pin.status !== 0) { out.reasons.push('the pin test failed here: ' + tail(pin, 2)); return out; }
   const chk = edited.map((f) => run(process.execPath, ['--check', f], dir, 60000)).find((r) => r.status !== 0);
   let gateOk = !chk, gateWhy = chk ? 'node --check failed: ' + tail(chk, 2) : '';
-  if (gateOk && gate.cmds.length) { const g = runGate(dir, gate.cmds); gateOk = g.ok; gateWhy = g.ok ? '' : `its own gate failed (${g.cmd}): ${g.why}`; }
+  let timedOut = false;
+  if (gateOk && gate.cmds.length) { const g = await runGate(dir, gate.cmds); gateOk = g.ok; timedOut = !!g.timedOut; gateWhy = g.ok ? '' : `its own gate failed (${g.cmd}): ${g.why}`; }
   if (!gateOk && edited.length) {
     // wiring broke the gate: undo the wiring, keep the carry, and gate the carry alone
     git(dir, 'checkout', '--', ...edited); git(dir, 'reset', '-q', '--', ...edited);
     out.reasons.push('wiring undone, its gate failed with it: ' + gateWhy); out.wired = { writes: 0, reads: 0, files: [] }; edited = [];
-    if (gate.cmds.length) { const g = runGate(dir, gate.cmds); gateOk = g.ok; gateWhy = g.ok ? '' : `its own gate fails with the carry alone (${g.cmd}): ${g.why}`; } else gateOk = true;
+    if (gate.cmds.length && !timedOut) { const g = await runGate(dir, gate.cmds); gateOk = g.ok; timedOut = !!g.timedOut; gateWhy = g.ok ? '' : `its own gate fails with the carry alone (${g.cmd}): ${g.why}`; } else gateOk = true;
   }
   if (!gateOk) {
     // does it fail on its own, before the carry? then that is the repository's state, not ours: it is gated by the pin test, node --check and the round trip instead, and CI says the rest
-    git(dir, 'stash', '-q', '-u'); const b = runGate(dir, gate.cmds); git(dir, 'stash', 'pop', '-q');
+    git(dir, 'stash', '-q', '-u'); const b = timedOut ? { ok: false, cmd: 'timed out' } : await runGate(dir, gate.cmds); git(dir, 'stash', 'pop', '-q');
     if (b.ok) { out.reasons.push(gateWhy); return out; }
-    out.reasons.push('its own commands fail in a bare clone with or without the carry (' + (b.cmd || '').slice(0, 60) + '), so they cannot gate it here');
+    out.reasons.push(timedOut ? 'its own commands did not finish in five minutes in a bare clone, so they cannot gate it here' : 'its own commands fail in a bare clone with or without the carry (' + (b.cmd || '').slice(0, 60) + '), so they cannot gate it here');
     gate.cmds = [];
   }
   out.lit.push('gate');
@@ -230,6 +267,24 @@ export async function fold(name, row, ctx) {
   return out;
 }
 
+/** the .json / .jsonl names that scripts in a folder (two levels down) mention */
+export function localNames(dir, depth) {
+  const out = new Set();
+  const walk = (d, k) => {
+    let names; try { names = readdirSync(d); } catch { return; }
+    for (const n of names) {
+      if (/^(node_modules|\.git|vendor|backups|sandbox|projects|shell-snapshots|file-history|cache|debug|plugins|session-env|sessions)$/.test(n)) continue;
+      const p = join(d, n); let st; try { st = statSync(p); } catch { continue; }
+      if (st.isDirectory()) { if (k < depth) walk(p, k + 1); continue; }
+      if (!/\.(mjs|js|cjs|ps1|sh|cmd|bat)$/.test(n) || st.size > 1 << 20) continue;
+      let t; try { t = readFileSync(p, 'utf8'); } catch { continue; }
+      for (const m of t.matchAll(/['"`]([\w.\-/${}]*?[\w\-]+\.jsonl?)['"`]/g)) out.add(m[1].split('/').pop());
+    }
+  };
+  walk(dir, 0);
+  return out;
+}
+
 // ── CI: what each landed commit's workflows said ──────────────────────────────────────────────────────────────────────────────────────────────────────
 function ciOf(name, commit) {
   const r = run('gh', ['run', 'list', '--repo', `${OWNER}/${name}`, '--commit', commit, '--json', 'status,conclusion,workflowName', '--limit', '10'], undefined, 60000);
@@ -243,7 +298,7 @@ function ciOf(name, commit) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const state = arg('--state'), wisp = arg('--wisp'), work = arg('--work', 'C:/Users/sjgan/_ripple-light/work');
-  const ledgerFile = join(state, has('--dry') ? 'ledger.dry.jsonl' : 'ledger.jsonl');
+  const ledgerFile = join(state, has('--analyse') ? 'ledger.analyse.jsonl' : has('--dry') ? 'ledger.dry.jsonl' : 'ledger.jsonl');
   const readJsonl = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
   const rows = readJsonl(join(state, 'census.jsonl')), ledger = readJsonl(ledgerFile);
   if (has('--ci')) {
@@ -255,19 +310,27 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const done = new Set(ledger.map((l) => l.name));
   const otherNames = new Map();
   for (const r of rows) for (const n of r.names || []) { if (!otherNames.has(n)) otherNames.set(n, new Set()); otherNames.get(n).add(r.name); }
+  // scripts on this machine that are not repositories (the night's organs, the hooks) also read files by name
+  for (const d of arg('--local', 'C:/Users/sjgan/si-didy,C:/Users/sjgan/.claude,C:/Users/sjgan/Downloads,C:/Users/sjgan/.kar,C:/Users/sjgan/kar-mind/tools').split(',')) for (const n of localNames(d, 2)) { if (!otherNames.has(n)) otherNames.set(n, new Set()); otherNames.get(n).add('(local scripts)'); }
+  const DEFER = new Map([['kar-paid-on-proof', 'it is being submitted to a hackathon by 11 December; not touched while that is open']]);
+  const quiet = Date.now() - 6 * 3600e3;
+  const pushed = new Map(JSON.parse(readFileSync(join(state, 'repos.json'), 'utf8')).map((x) => [x.name, Date.parse(x.pushedAt) || 0]));
   const eligible = rows.filter((r) => r.scanned && r.class === 'node-store' && !r.archived && !r.fork && (!has('--only') || arg('--only').split(',').includes(r.name)) && (has('--redo') || !done.has(r.name)));
+  const deferred = eligible.filter((r) => DEFER.has(r.name) || (pushed.get(r.name) || 0) > quiet);
+  for (const r of deferred) if (!done.has(r.name) && !has('--analyse')) appendFileSync(ledgerFile, JSON.stringify({ name: r.name, at: new Date().toISOString(), status: 'deferred', valid: false, reasons: [DEFER.get(r.name) || 'pushed within the last 6 hours: another session may be at work in it; left for a later pass'], wired: { writes: 0, reads: 0, files: [] }, commit: null }) + '\n');
+  const deferredNames = new Set(deferred.map((r) => r.name));
   // a name another repository also mentions blocks wiring; a repository's own mention does not
   const ctxFor = (name) => ({ work, preflight: has('--preflight') ? arg('--preflight') : '', otherNames: new Map([...otherNames].map(([k, v]) => [k, new Set([...v].filter((x) => x !== name))])) });
   const { Ripple } = await import(pathToFileURL(join(wisp, 'ripple.mjs')).href);
   mkdirSync(work, { recursive: true });
-  const r = new Ripple({ nodes: eligible.map((x) => x.name), change: 'light-store' });
+  const r = new Ripple({ nodes: eligible.filter((x) => !deferredNames.has(x.name) || has('--analyse')).map((x) => x.name), change: 'light-store' });
   const order = r.order.slice(0, Number(arg('--max', Infinity)));
   say(`ripple "light-store" over ${order.length} of ${eligible.length} node-store repositories · golden order · alive: ${r.walk.alive}${has('--dry') ? ' · DRY' : ''}`);
   const byName = new Map(rows.map((x) => [x.name, x]));
   for (const name of order) {
     let result;
     const rec = await r.visit(name, async (n) => { result = await fold(n, byName.get(n), ctxFor(n)); return { applies: result.applies, lit: result.lit, why: result.reasons.slice(0, 2).join(' · '), commit: result.commit }; });
-    const line = { name, at: new Date().toISOString(), status: result.status, valid: rec.valid, reasons: [...new Set(result.reasons)].slice(0, 8), wired: result.wired, into: result.into, gate: result.gate, rt: result.rt, commit: result.commit || null, branch: result.branch || null, dry: !!result.dry };
+    const line = { name, at: new Date().toISOString(), status: result.status, valid: rec.valid, reasons: [...new Set(result.reasons)].slice(0, 8), wired: result.wired, analysis: result.analysis, into: result.into, gate: result.gate, rt: result.rt, commit: result.commit || null, branch: result.branch || null, dry: !!result.dry };
     appendFileSync(ledgerFile, JSON.stringify(line) + '\n');
     say(`  ${line.status === 'speaking' ? '✓ speaking' : line.status === 'carrying' ? '○ carrying' : line.status === 'speaking-already' ? '· already' : '✗ held'}`, name, '·', line.reasons[0] || '');
     if (result.unexplained && has('--stop-on-unexplained')) { say('stopping the batch: an unexplained failure at', name); process.exit(3); }

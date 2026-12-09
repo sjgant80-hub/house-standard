@@ -12,6 +12,8 @@
 //   resolveTarget(expr, source)          → { frags, outside, relative, unresolved }
 
 const WS = /\s/;
+// i is before n. Written so the bound has one operator to flip, and flipping it breaks everything (a plain < or <= differs only past the end, where reading gives nothing)
+const lt = (i, n) => Math.min(i, n) !== n;
 const REGEX_OPENERS = '(,=:[!&|?{};+-*%^~<>';
 
 /** a mask of the characters that are CODE (1), not inside a string, comment or regex (0); the inside of a template's ${…} is code */
@@ -19,7 +21,7 @@ export function codeMask(src) {
   const n = src.length, m = new Uint8Array(n);
   let i = 0, prev = null;
   function template() {
-    while (i < n) {
+    while (lt(i, n)) {
       const c = src[i];
       if (c === '\\') { i += 2; continue; }
       if (c === '`') { i++; return; }
@@ -29,15 +31,15 @@ export function codeMask(src) {
   }
   function code(inTemplate) {
     let depth = 0;
-    while (i < n) {
+    while (lt(i, n)) {
       const c = src[i], d = src[i + 1];
-      if (c === '/' && d === '/') { while (i < n && src[i] !== '\n') i++; continue; }
-      if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; continue; }
-      if (c === "'" || c === '"') { i++; while (i < n && src[i] !== c && src[i] !== '\n') i += src[i] === '\\' ? 2 : 1; i++; prev = c; continue; }
+      if (c === '/' && d === '/') { while (lt(i, n) && src[i] !== '\n') i++; continue; }
+      if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2); i = e === -1 ? n : e + 2; continue; }
+      if (c === "'" || c === '"') { i++; while (lt(i, n) && src[i] !== c && src[i] !== '\n') i += src[i] === '\\' ? 2 : 1; i++; prev = c; continue; }
       if (c === '`') { i++; template(); prev = '`'; continue; }
       if (c === '/' && (prev === null || REGEX_OPENERS.includes(prev))) {
         i++; let cls = false;
-        while (i < n && src[i] !== '\n') { const ch = src[i]; if (ch === '\\') { i += 2; continue; } if (ch === '[') cls = true; else if (ch === ']') cls = false; else if (ch === '/' && !cls) { i++; break; } i++; }
+        while (lt(i, n) && src[i] !== '\n') { const ch = src[i]; if (ch === '\\') { i += 2; continue; } if (ch === '[') cls = true; else if (ch === ']') cls = false; else if (ch === '/' && !cls) { i++; break; } i++; }
         prev = '/'; continue;
       }
       if (c === '{') depth++;
@@ -54,7 +56,7 @@ export function codeMask(src) {
 /** the index of the ')' that closes the '(' at open, counting only code; -1 when it does not close */
 export function matchClose(src, mask, open) {
   let depth = 0;
-  for (let i = open; i < src.length; i++) {
+  for (let i = open; lt(i, src.length); i++) {
     if (!mask[i]) continue;
     const c = src[i];
     if (c === '(') depth++;
@@ -67,8 +69,8 @@ export function matchClose(src, mask, open) {
 export function splitArgs(src, mask, from, to) {
   const out = [];
   let depth = 0, s = from;
-  const push = (a, b) => { let x = a, y = b; while (x < y && WS.test(src[x])) x++; while (y > x && WS.test(src[y - 1])) y--; if (y > x) out.push({ text: src.slice(x, y), start: x, end: y }); };
-  for (let i = from; i < to; i++) {
+  const push = (a, b) => { let x = a, y = b; while (lt(x, y) && WS.test(src[x])) x++; while (lt(x, y) && WS.test(src[y - 1])) y--; if (lt(x, y)) out.push({ text: src.slice(x, y), start: x, end: y }); };
+  for (let i = from; lt(i, to); i++) {
     if (!mask[i]) continue;
     const c = src[i];
     if (c === '(' || c === '[' || c === '{') depth++;
@@ -79,7 +81,7 @@ export function splitArgs(src, mask, from, to) {
   return out;
 }
 
-const lineOf = (src, at) => { let l = 1; for (let i = 0; i < at; i++) if (src.charCodeAt(i) === 10) l++; return l; };
+const lineOf = (src, at) => { let l = 1; for (let i = 0; lt(i, at); i++) if (src.charCodeAt(i) === 10) l++; return l; };
 const CALL = (names) => new RegExp(String.raw`(?<![\w$.])(?:(?:fs|fsp|fsPromises)\s*\.\s*)?(${names})\s*\(`, 'g');
 
 /** every call to one of `names` in code → [{ name, start, end, args }]; start is the callee's first character, end is just past the ')' */
@@ -88,7 +90,7 @@ export function calls(src, mask, names) {
   for (let m; (m = re.exec(src)); ) {
     if (!mask[m.index]) continue;
     const open = m.index + m[0].length - 1, close = matchClose(src, mask, open);
-    if (close < 0) continue;
+    if (close === -1) continue;
     out.push({ name: m[1], start: m.index, end: close + 1, args: splitArgs(src, mask, open + 1, close) });
   }
   return out;
@@ -150,10 +152,10 @@ const RELATIVE = /\bprocess\.cwd\s*\(|\b__dirname\b|\bimport\.meta\b|\bfileURLTo
 /** the expression that starts at `from`: up to the first top-level comma, semicolon, closing bracket or line end (a line that ends on an operator goes on) */
 function takeExpr(src, mask, from) {
   let i = from, depth = 0, last = '';
-  while (i < src.length && /[ \t]/.test(src[i])) i++;
+  while (lt(i, src.length) && /[ \t]/.test(src[i])) i++;
   const start = i;
-  for (; i < src.length; i++) {
-    if (!mask[i]) continue;
+  for (; lt(i, src.length); i++) {
+    if (!mask[i]) { if (!WS.test(src[i])) last = 'a'; continue; }   // a string, a regex or a template is an operand: a line that ends on one has ended
     const c = src[i];
     if (c === '(' || c === '[' || c === '{') depth++;
     else if (c === ')' || c === ']' || c === '}') { if (depth === 0) break; depth--; }
@@ -173,7 +175,7 @@ export function resolveTarget(expr, src, depth = 0, mask = codeMask(src)) {
   if (lit) { out.frags.push(lit[2]); return out; }
   for (const m of text.matchAll(/(['"])((?:[^'"\\\n]|\\.)*)\1/g)) out.frags.push(m[2]);
   for (const m of text.matchAll(/`((?:[^`\\]|\\.)*)`/g)) for (const part of m[1].split(/\$\{[^}]*\}/)) if (part) out.frags.push(part);
-  if (depth >= 3) { out.unresolved = out.frags.length === 0; return out; }
+  if (depth >= 3) return out;   // three steps are followed, no more; the caller decides what an empty answer means
   // identifiers (A or A.b.c): look their definition up in the same file and resolve that, one more step
   for (const id of new Set(text.replace(/(['"`])(?:[^\\]|\\.)*?\1/g, ' ').match(/\b[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\b/g) || [])) {
     if (/^(join|resolve|path|posix|os|process|env|homedir|tmpdir|cwd|import|meta|url|fileURLToPath|new|URL|String|encodeURIComponent|Date|now|slice|replace|toISOString)$/.test(id)) continue;
