@@ -35,7 +35,7 @@ test('a repository born from the scaffold speaks LIGHT: the files are byte for b
   const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
   const t = spawnSync(process.execPath, ['--test', 'test/light.test.mjs'], { cwd: born, encoding: 'utf8', env });
   assert.equal(t.status, 0, t.stdout + t.stderr);
-  assert.match(t.stdout, /ℹ pass 3/);
+  assert.match(t.stdout, /(ℹ|#) pass 3/);
   rmSync(d, { recursive: true, force: true });
 });
 
