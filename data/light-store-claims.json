@@ -1,0 +1,61 @@
+{
+ "kind": "light-store.claims",
+ "v": 1,
+ "what": "The LIGHT store shim (vendor/light/light-store.mjs): an organ keeps a store or speaks on a channel in LIGHT, the estate's own lossless codec (Konomi architecture, created by Thomas Frumkin). It writes LIGHT; it reads LIGHT or the plain JSON an older version left. These three claims were written and pushed before the measurement ran.",
+ "claims": [
+  {
+   "id": "LS1",
+   "name": "Round trip, byte for byte",
+   "bar": "every fixture, and every real store in the sealed set, packs to LIGHT and unpacks to exactly the bytes it came from",
+   "kind": "all"
+  },
+  {
+   "id": "LS2",
+   "name": "Smaller, at the median",
+   "bar": 3,
+   "unit": "x",
+   "how": "bytes of the plain file divided by bytes of its LIGHT store, median over the sealed set of real growing stores. Honest in advance: a small file may not reach it, so the count under the bar and the count that grew are reported, never hidden",
+   "kind": "median"
+  },
+  {
+   "id": "LS3",
+   "name": "Old JSON still reads",
+   "bar": "every real store in the sealed set, as the plain file it is today, reads through the shim to exactly the value the language's own JSON parse gives (a JSONL file: its records)",
+   "kind": "all"
+  }
+ ],
+ "storeRule": {
+  "roots": [
+   ".si-didy",
+   ".kar",
+   "kar-mind/data"
+  ],
+  "skipFolders": [
+   "node_modules",
+   ".git",
+   "backups",
+   "staging",
+   "sandbox",
+   "scratch",
+   "renders",
+   "slm",
+   "sources",
+   "models",
+   "oauth",
+   "keys",
+   "api",
+   "cockpit-shots"
+  ],
+  "depth": 4,
+  "minBytes": 2048,
+  "maxBytes": 20000000,
+  "writtenSince": "2026-11-25T00:00:00Z",
+  "words": "every .json and .jsonl file of 2 KB to 20 MB, last written on or after 25 Nov 2026, under the organ data folders of the machine that runs the estate's night work (model files, downloaded source sets, backups and anything that could hold a key are skipped). The list names local folders, so it stays local; it is sealed by the hash of its sorted relative paths."
+ },
+ "storeSet": {
+  "count": 52,
+  "listSha256": "93062cdc342719c1638d91ac5ea70064f3b1b6a4d91032fb46ff502ee2394a9d"
+ },
+ "fixtures": "test/fixtures-light.json: nine public values (empties, unicode, nested, a log of 300 records)",
+ "ranBy": "scripts/light-store-measure.mjs --run; the record is data/light-store-run.json; CI re-derives every verdict from it (--check)"
+}
