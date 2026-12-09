@@ -29,9 +29,10 @@
   "linesIn": 4264
  },
  "storeSet": {
-  "count": 60,
-  "listSha256": "45ad55b4314042d0d990707041908b0c647b3e0bbc71cedc5e4f4d513d6a4691"
+  "count": 62,
+  "listSha256": "77d189543f2bfd7367106b25a9b1cb1fe011a8aa7d1aaf735ab094d65f452d87"
  },
  "storeRule": "the rule of data/light-store-claims.json (every .json and .jsonl file of 2 KB to 20 MB, written since 25 Nov 2026, under the organ data folders of this machine); the list names local folders and stays local, sealed by the hash of its sorted paths",
- "ranBy": "scripts/light-dict-v2-measure.mjs --run; the record is data/light-dict-v2-run.json; CI re-derives every verdict and re-checks v2 against the public filter (--check)"
+ "ranBy": "scripts/light-dict-v2-measure.mjs --run; the record is data/light-dict-v2-run.json; CI re-derives every verdict and re-checks v2 against the public filter (--check)",
+ "resealed": "the set was sealed again at 23:32 UTC because the night organs add files that match the rule; the claims, the bars and both dictionaries are unchanged, and the measurement had not been made"
 }
