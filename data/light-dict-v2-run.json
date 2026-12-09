@@ -1,0 +1,593 @@
+{
+ "kind": "light-dict-v2.run",
+ "v": 1,
+ "at": "2026-12-09T23:39:03.300Z",
+ "claimsSha256": "f412de3add7980fef05272fec1a861a1841fbd67af2c37cd1fe4c74bce900480",
+ "listSha256": "77d189543f2bfd7367106b25a9b1cb1fe011a8aa7d1aaf735ab094d65f452d87",
+ "dict": {
+  "sha256": "f19acf389a8ea75d8b568553b4f7d3ddd0a54a508b084e103fb647b33fb417bf",
+  "v1sha256": "d9a1bb41709433c7329fb1b9427a98978334b23306fe7b9bcaaa84f628de7e65",
+  "publicFindings": 0,
+  "privateNamesChecked": 61,
+  "privateNamesFound": 0,
+  "linesNotFromV1": 0,
+  "linesDropped": 15
+ },
+ "stores": [
+  {
+   "i": 1,
+   "kind": "jsonl",
+   "bytes": 30965,
+   "v1": 1988,
+   "v2": 1990,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 2,
+   "kind": "json",
+   "bytes": 103379,
+   "v1": 29306,
+   "v2": 29312,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 3,
+   "kind": "jsonl",
+   "bytes": 14564,
+   "v1": 1423,
+   "v2": 1441,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 4,
+   "kind": "jsonl",
+   "bytes": 5344,
+   "v1": 651,
+   "v2": 666,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 5,
+   "kind": "jsonl",
+   "bytes": 3649,
+   "v1": 1541,
+   "v2": 1546,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 6,
+   "kind": "json",
+   "bytes": 25186,
+   "v1": 5736,
+   "v2": 5738,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 7,
+   "kind": "json",
+   "bytes": 65301,
+   "v1": 18199,
+   "v2": 18205,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 8,
+   "kind": "json",
+   "bytes": 27195,
+   "v1": 4784,
+   "v2": 4787,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 9,
+   "kind": "json",
+   "bytes": 256066,
+   "v1": 50953,
+   "v2": 50951,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 10,
+   "kind": "json",
+   "bytes": 5330,
+   "v1": 1072,
+   "v2": 1085,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 11,
+   "kind": "jsonl",
+   "bytes": 26678,
+   "v1": 1469,
+   "v2": 1479,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 12,
+   "kind": "json",
+   "bytes": 39936,
+   "v1": 5814,
+   "v2": 5828,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 13,
+   "kind": "json",
+   "bytes": 7087,
+   "v1": 1107,
+   "v2": 1107,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 14,
+   "kind": "json",
+   "bytes": 2569,
+   "v1": 830,
+   "v2": 831,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 15,
+   "kind": "jsonl",
+   "bytes": 3123,
+   "v1": 985,
+   "v2": 985,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 16,
+   "kind": "jsonl",
+   "bytes": 8245397,
+   "v1": 619376,
+   "v2": 619387,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 17,
+   "kind": "json",
+   "bytes": 4374,
+   "v1": 556,
+   "v2": 554,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 18,
+   "kind": "json",
+   "bytes": 6615,
+   "v1": 1998,
+   "v2": 1999,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 19,
+   "kind": "jsonl",
+   "bytes": 7439,
+   "v1": 7794,
+   "v2": 7792,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 20,
+   "kind": "json",
+   "bytes": 4308,
+   "v1": 849,
+   "v2": 849,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 21,
+   "kind": "json",
+   "bytes": 3555,
+   "v1": 722,
+   "v2": 722,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 22,
+   "kind": "json",
+   "bytes": 11883,
+   "v1": 1683,
+   "v2": 1683,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 23,
+   "kind": "json",
+   "bytes": 22421,
+   "v1": 6476,
+   "v2": 6482,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 24,
+   "kind": "jsonl",
+   "bytes": 149312,
+   "v1": 10933,
+   "v2": 10932,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 25,
+   "kind": "jsonl",
+   "bytes": 184145,
+   "v1": 185642,
+   "v2": 185640,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 26,
+   "kind": "jsonl",
+   "bytes": 76865,
+   "v1": 1664,
+   "v2": 1665,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 27,
+   "kind": "jsonl",
+   "bytes": 66674,
+   "v1": 4555,
+   "v2": 4567,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 28,
+   "kind": "json",
+   "bytes": 76148,
+   "v1": 13234,
+   "v2": 13239,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 29,
+   "kind": "jsonl",
+   "bytes": 258241,
+   "v1": 2572,
+   "v2": 2571,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 30,
+   "kind": "json",
+   "bytes": 19134,
+   "v1": 1842,
+   "v2": 1842,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 31,
+   "kind": "jsonl",
+   "bytes": 47074,
+   "v1": 1679,
+   "v2": 1680,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 32,
+   "kind": "json",
+   "bytes": 2830,
+   "v1": 552,
+   "v2": 552,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 33,
+   "kind": "jsonl",
+   "bytes": 58121,
+   "v1": 1290,
+   "v2": 1290,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 34,
+   "kind": "json",
+   "bytes": 4335,
+   "v1": 875,
+   "v2": 875,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 35,
+   "kind": "jsonl",
+   "bytes": 14676,
+   "v1": 651,
+   "v2": 651,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 36,
+   "kind": "jsonl",
+   "bytes": 33223,
+   "v1": 1701,
+   "v2": 1701,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 37,
+   "kind": "jsonl",
+   "bytes": 25078,
+   "v1": 950,
+   "v2": 951,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 38,
+   "kind": "jsonl",
+   "bytes": 1014989,
+   "v1": 4169,
+   "v2": 4168,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 39,
+   "kind": "json",
+   "bytes": 60501,
+   "v1": 2974,
+   "v2": 2974,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 40,
+   "kind": "jsonl",
+   "bytes": 189020,
+   "v1": 2360,
+   "v2": 2360,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 41,
+   "kind": "json",
+   "bytes": 10716,
+   "v1": 1251,
+   "v2": 1251,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 42,
+   "kind": "jsonl",
+   "bytes": 120052,
+   "v1": 1474,
+   "v2": 1474,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 43,
+   "kind": "json",
+   "bytes": 7905,
+   "v1": 948,
+   "v2": 949,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 44,
+   "kind": "jsonl",
+   "bytes": 14580,
+   "v1": 820,
+   "v2": 820,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 45,
+   "kind": "jsonl",
+   "bytes": 6893,
+   "v1": 1579,
+   "v2": 1580,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 46,
+   "kind": "json",
+   "bytes": 13288,
+   "v1": 1697,
+   "v2": 1697,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 47,
+   "kind": "json",
+   "bytes": 2314,
+   "v1": 930,
+   "v2": 930,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 48,
+   "kind": "json",
+   "bytes": 5131,
+   "v1": 1368,
+   "v2": 1368,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 49,
+   "kind": "jsonl",
+   "bytes": 711568,
+   "v1": 30189,
+   "v2": 30195,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 50,
+   "kind": "jsonl",
+   "bytes": 112675,
+   "v1": 8106,
+   "v2": 8109,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 51,
+   "kind": "json",
+   "bytes": 37591,
+   "v1": 1638,
+   "v2": 1637,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 52,
+   "kind": "jsonl",
+   "bytes": 193212,
+   "v1": 6718,
+   "v2": 6719,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 53,
+   "kind": "jsonl",
+   "bytes": 97024,
+   "v1": 5103,
+   "v2": 5103,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 54,
+   "kind": "jsonl",
+   "bytes": 4691,
+   "v1": 1057,
+   "v2": 1058,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 55,
+   "kind": "jsonl",
+   "bytes": 378505,
+   "v1": 24914,
+   "v2": 24914,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 56,
+   "kind": "json",
+   "bytes": 276366,
+   "v1": 10342,
+   "v2": 10341,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 57,
+   "kind": "json",
+   "bytes": 375298,
+   "v1": 13077,
+   "v2": 13076,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 58,
+   "kind": "json",
+   "bytes": 35227,
+   "v1": 2177,
+   "v2": 2176,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 59,
+   "kind": "json",
+   "bytes": 50851,
+   "v1": 12273,
+   "v2": 12273,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 60,
+   "kind": "json",
+   "bytes": 4135918,
+   "v1": 479920,
+   "v2": 479926,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 61,
+   "kind": "json",
+   "bytes": 8021,
+   "v1": 1372,
+   "v2": 1373,
+   "roundTrip": true,
+   "legacyRead": true
+  },
+  {
+   "i": 62,
+   "kind": "json",
+   "bytes": 9096,
+   "v1": 1857,
+   "v2": 1856,
+   "roundTrip": true,
+   "legacyRead": true
+  }
+ ],
+ "verdicts": [
+  {
+   "id": "LS4a",
+   "pass": true,
+   "result": "0 public-filter findings, 0 of 61 private repository names, 0 lines not from v1; 15 lines of v1 left out"
+  },
+  {
+   "id": "LS4b",
+   "pass": true,
+   "result": "median 8.18x under v2 against 8.27x under v1 over 62 real stores (bars 3x and 98% of v1)"
+  },
+  {
+   "id": "LS4c",
+   "pass": true,
+   "result": "62 of 62 stores back byte for byte under v2; 62 of 62 written under v1 read through a v2 store that names v1"
+  }
+ ]
+}

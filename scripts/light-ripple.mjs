@@ -205,15 +205,23 @@ export async function fold(name, row, ctx) {
   if (c.status !== 0) { out.reasons.push('clone failed: ' + tail(c, 1)); out.unexplained = true; return out; }
   git(dir, 'config', 'core.autocrlf', 'false');
   const branch = git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
-  // already carrying the shim: nothing to land
+  // already carrying the shim: nothing to land, unless --upgrade and what it carries still holds the withdrawn dictionary v1
+  let upgradeInto = null;
   for (const d of ['vendor/light', 'vendor/light-store']) {
-    try { const j = JSON.parse(readFileSync(join(dir, d, 'SOURCE.json'), 'utf8')); if (j.shim) { out.status = 'speaking-already'; out.reasons.push('the shim is already vendored here'); out.into = d; return out; } } catch { /* not here */ }
+    try {
+      const j = JSON.parse(readFileSync(join(dir, d, 'SOURCE.json'), 'utf8'));
+      if (j.shim) {
+        if (has('--upgrade') && j.files && j.files['dict/v1.txt']) { upgradeInto = d; break; }
+        out.status = 'speaking-already'; out.reasons.push('the shim is already vendored here'); out.into = d; return out;
+      }
+    } catch { /* not here */ }
   }
   // where the vendored folder goes: vendor/light unless something else already lives there
-  const into = existsSync(join(dir, 'vendor/light')) ? 'vendor/light-store' : 'vendor/light';
+  const into = upgradeInto || (existsSync(join(dir, 'vendor/light')) ? 'vendor/light-store' : 'vendor/light');
   if (git(dir, 'check-ignore', '-q', `${into}/codec.mjs`).status === 0) { out.reasons.push('vendor/ is git-ignored here, so the folder could not be committed'); return out; }
   const p = plan(dir, ctx); p.into = into;
   out.into = into;
+  if (upgradeInto) { p.stores = []; p.wire = new Map(); out.upgraded = true; }   // the code that is wired stays as it is: the shim's calls are the same
   const risk = vendorRisk(dir, p.tracked);
   if (has('--analyse')) {   // what would be wired, and why not: nothing is carried, gated or pushed
     out.status = p.stores.length ? 'wireable' : 'carrying'; out.reasons.push(...p.reasons); out.analysis = { stores: p.stores, cand: p.cand, sites: [...p.files].reduce((n, [, a]) => n + a.sites.length, 0), wiredFiles: [...p.wire.keys()] };
@@ -226,6 +234,7 @@ export async function fold(name, row, ctx) {
   const base = [...FILES.map((f) => posix.join(into, f)), posix.join(into, 'pin.test.mjs')];
   if (existsSync(join(dir, '.gitattributes'))) base.push('.gitattributes');
   git(dir, 'add', '--', ...base.filter((f) => existsSync(join(dir, f))));
+  git(dir, 'add', '-A', '--', into);   // and what the carry removed (the withdrawn dictionary v1 in an older carry)
   out.lit.push('readme', 'notice');
   // the wiring, when there is something unambiguous to wire
   let edited = [];
@@ -261,13 +270,14 @@ export async function fold(name, row, ctx) {
     gate.cmds = []; out.gateUnrunnable = true;
   }
   // the evidence: its own commands ran and passed with the carry (strong); or none ran here, and then what its tests and workflows read decides
-  if (!gate.cmds.length && risk) { out.reasons.push(risk + '; with no command of its own that runs here to say otherwise, it is left alone'); return out; }
+  if (!gate.cmds.length && risk && !upgradeInto) { out.reasons.push(risk + '; with no command of its own that runs here to say otherwise, it is left alone'); return out; }
   out.lit.push('gate');
   if (!gate.cmds.length && !out.reasons.some((x) => /bare clone/.test(x))) out.reasons.push(gate.notes.length ? 'no gate that runs here: ' + gate.notes[0] : 'it has no tests of its own: gated by the pin test, node --check and the round trip');
   const rt = roundTrip(dir, p.tracked); out.rt = { files: rt.files, in: rt.in, out: rt.out, bad: rt.bad, rows: rt.rows };
   if (rt.bad) { out.reasons.push(`${rt.bad} of its JSON files did not round-trip`); return out; }
-  if (has('--dry')) { out.dry = true; out.status = edited.length ? 'speaking' : 'carrying'; out.lit.push('landed', 'verified'); out.reasons.push('dry run: nothing pushed'); return out; }
-  const m = git(dir, ...ID, 'commit', '-q', '-m', MESSAGE(edited.length ? `its stores are kept in LIGHT (${edited.length} file${edited.length === 1 ? '' : 's'} wired)` : 'the shim is carried, not wired'));
+  const keep = upgradeInto ? (ctx.prev.get(name) || 'carrying') : null;
+  if (has('--dry')) { out.dry = true; out.status = keep || (edited.length ? 'speaking' : 'carrying'); out.lit.push('landed', 'verified'); out.reasons.push('dry run: nothing pushed'); return out; }
+  const m = git(dir, ...ID, 'commit', '-q', '-m', MESSAGE(upgradeInto ? 'dictionary v2 and shim v2; the first dictionary named locally run models and is withdrawn' : edited.length ? `its stores are kept in LIGHT (${edited.length} file${edited.length === 1 ? '' : 's'} wired)` : 'the shim is carried, not wired'));
   if (m.status !== 0) { out.reasons.push('commit failed: ' + tail(m, 2)); return out; }
   let pu = git(dir, 'push', '-q', 'origin', 'HEAD');
   if (pu.status !== 0) { const u = git(dir, 'pull', '-q', '--rebase', '--depth', '50', 'origin', branch); pu = u.status === 0 ? git(dir, 'push', '-q', 'origin', 'HEAD') : u; }
@@ -277,7 +287,7 @@ export async function fold(name, row, ctx) {
   // GitHub itself: the pinned shim is at the commit we pushed
   const v = run('gh', ['api', `repos/${OWNER}/${name}/contents/${posix.join(into, 'light-store.mjs')}?ref=${out.commit}`, '--jq', '.sha'], undefined, 60000);
   if (v.status === 0 && /^[0-9a-f]{40}$/.test((v.stdout || '').trim())) out.lit.push('verified'); else out.reasons.push('GitHub did not show the file at the pushed commit: ' + tail(v, 1));
-  out.status = edited.length ? 'speaking' : 'carrying';
+  out.status = keep || (edited.length ? 'speaking' : 'carrying');
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   return out;
 }
@@ -348,8 +358,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const [name, l] of latest) { if (!l.commit || (l.ci && l.ci.state !== 'pending' && l.ci.state !== 'unknown' && !(has('--revert') && l.ci.state === 'failure' && !l.ci.redBefore))) continue; const ci = ciOf(name, l.commit); appendFileSync(ledgerFile, JSON.stringify({ ...l, ci, at: new Date().toISOString(), ciCheck: true }) + '\n'); n++;
       if (ci.state === 'failure') {
         const green = wasGreen(name, l.branch || 'main', l.commit, ci.failed);
-        say(green ? 'CI REGRESSION' : 'CI red, and red before', name, ci.failed);
-        if (green && has('--revert')) {
+        say(green ? (l.upgraded ? 'UPGRADE CI REGRESSION (not reverted: a revert would restore the withdrawn dictionary)' : 'CI REGRESSION') : 'CI red, and red before', name, ci.failed);
+        if (green && has('--revert') && !l.upgraded) {
           const why = 'its CI went from green to red with the carry (' + ci.failed.join(', ') + ')';
           const rv = revertCarry(name, l.commit, l.branch, work, why);
           say(rv.ok ? '  reverted' : '  NOT reverted: ' + rv.why, name);
@@ -367,16 +377,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const DEFER = new Map([['kar-paid-on-proof', 'it is being submitted to a hackathon by 11 December; not touched while that is open']]);
   const quiet = Date.now() - 6 * 3600e3;
   const pushed = new Map(JSON.parse(readFileSync(join(state, 'repos.json'), 'utf8')).map((x) => [x.name, Date.parse(x.pushedAt) || 0]));
-  const eligible = rows.filter((r) => r.scanned && r.class === 'node-store' && !r.archived && !r.fork && (!has('--only') || arg('--only').split(',').includes(r.name)) && (has('--redo') || !done.has(r.name)));
+  // --upgrade: the repositories that hold the withdrawn dictionary (--upgrade-list, from light-dict-scan.mjs), minus --skip, minus those already upgraded
+  const upList = has('--upgrade') ? new Set(JSON.parse(readFileSync(arg('--upgrade-list'), 'utf8')).map((x) => x.name)) : null;
+  const skip = new Set((arg('--skip', '') || '').split(',').filter(Boolean));
+  const doneUp = new Set(ledger.filter((l) => l.upgraded && l.commit).map((l) => l.name));
+  const prev = new Map(); for (const l of ledger) if (!l.ciCheck && l.status) prev.set(l.name, l.status);
+  const eligible = upList
+    ? rows.filter((r) => upList.has(r.name) && !skip.has(r.name) && !r.archived && (!has('--only') || arg('--only').split(',').includes(r.name)) && !doneUp.has(r.name))
+    : rows.filter((r) => r.scanned && r.class === 'node-store' && !r.archived && !r.fork && (!has('--only') || arg('--only').split(',').includes(r.name)) && (has('--redo') || !done.has(r.name)));
   // lanes: the walk may be split over disjoint repositories (--lane i/N by a sum of the name's characters); each lane is still one live edge at a time
   const lane = (arg('--lane', '') || '').split('/').map(Number);
   if (lane.length === 2 && lane[1] > 0) { for (let k = eligible.length - 1; k >= 0; k--) if ([...eligible[k].name].reduce((a, c) => a + c.charCodeAt(0), 0) % lane[1] !== lane[0]) eligible.splice(k, 1); }
-  const deferred = eligible.filter((r) => DEFER.has(r.name) || (pushed.get(r.name) || 0) > quiet);
+  const deferred = upList ? [] : eligible.filter((r) => DEFER.has(r.name) || (!has('--no-defer') && (pushed.get(r.name) || 0) > quiet));
   for (const r of deferred) if (!done.has(r.name) && !has('--analyse')) appendFileSync(ledgerFile, JSON.stringify({ name: r.name, at: new Date().toISOString(), status: 'deferred', valid: false, reasons: [DEFER.get(r.name) || 'pushed within the last 6 hours: another session may be at work in it; left for a later pass'], wired: { writes: 0, reads: 0, files: [] }, commit: null }) + '\n');
   const deferredNames = new Set(deferred.map((r) => r.name));
   if (has('--count-left')) { console.log(eligible.filter((r) => !deferredNames.has(r.name)).length); process.exit(0); }
   // a name another repository also mentions blocks wiring; a repository's own mention does not
-  const ctxFor = (name) => ({ work, preflight: has('--preflight') ? arg('--preflight') : '', otherNames: new Map([...otherNames].map(([k, v]) => [k, new Set([...v].filter((x) => x !== name))])) });
+  const ctxFor = (name) => ({ prev, work, preflight: has('--preflight') ? arg('--preflight') : '', otherNames: new Map([...otherNames].map(([k, v]) => [k, new Set([...v].filter((x) => x !== name))])) });
   const { Ripple } = await import(pathToFileURL(join(wisp, 'ripple.mjs')).href);
   mkdirSync(work, { recursive: true });
   const r = new Ripple({ nodes: eligible.filter((x) => !deferredNames.has(x.name) || has('--analyse')).map((x) => x.name), change: 'light-store' });
@@ -386,7 +403,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const name of order) {
     let result;
     const rec = await r.visit(name, async (n) => { result = await fold(n, byName.get(n), ctxFor(n)); return { applies: result.applies, lit: result.lit, why: result.reasons.slice(0, 2).join(' · '), commit: result.commit }; });
-    const line = { name, at: new Date().toISOString(), status: result.status, valid: rec.valid, reasons: [...new Set(result.reasons)].slice(0, 8), wired: result.wired, analysis: result.analysis, into: result.into, gate: result.gate, rt: result.rt, commit: result.commit || null, branch: result.branch || null, dry: !!result.dry };
+    const line = { name, at: new Date().toISOString(), status: result.status, valid: rec.valid, reasons: [...new Set(result.reasons)].slice(0, 8), wired: result.wired, upgraded: !!result.upgraded, analysis: result.analysis, into: result.into, gate: result.gate, rt: result.rt, commit: result.commit || null, branch: result.branch || null, dry: !!result.dry };
     appendFileSync(ledgerFile, JSON.stringify(line) + '\n');
     say(`  ${line.status === 'speaking' ? '✓ speaking' : line.status === 'carrying' ? '○ carrying' : line.status === 'speaking-already' ? '· already' : '✗ held'}`, name, '·', line.reasons[0] || '');
     if (result.unexplained && has('--stop-on-unexplained')) { say('stopping the batch: an unexplained failure at', name); process.exit(3); }

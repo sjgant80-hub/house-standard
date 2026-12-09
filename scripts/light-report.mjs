@@ -28,6 +28,9 @@ export function kindOf(reason) {
     [/published package/, 'its published package would not hold the shim'],
     [/bare clone|did not finish in five minutes/, 'its own commands cannot gate it in a bare clone'],
     [/wiring undone/, 'wiring was undone: it broke the repository\'s own gate'],
+    [/pins or checks what is under vendor|walks the whole tree|lists vendor|reads or pins everything under vendor/, 'a test or CI step of the repository pins or walks vendor/ or the whole tree (held, or reverted after its CI went red)'],
+    [/went from green to red/, 'its CI went from green to red with the carry: reverted'],
+    [/its own gate failed|its own tests failed/, 'its own tests failed with the carry'],
     [/already uses the names/, 'the file already uses the names loadJson or saveJson'],
     [/configuration-style/, 'the file name says configuration: kept as text'],
   ];
@@ -60,8 +63,13 @@ export function report({ c0, rows, ledger }) {
     else if (l.status === 'deferred') deferred.push(r.name);
     else held.push(r.name);
   }
+  // each organ in exactly one bucket: speaking first, then carrying, then held, then deferred
+  for (let i = held.length - 1; i >= 0; i--) if (speaking.has(held[i]) || carrying.has(held[i])) held.splice(i, 1);
+  for (let i = deferred.length - 1; i >= 0; i--) if (speaking.has(deferred[i]) || carrying.has(deferred[i]) || held.includes(deferred[i])) deferred.splice(i, 1);
   const heldReasons = {};
-  for (const n of held) for (const k of new Set((latest.get(n).reasons || []).map(String))) heldReasons[k.slice(0, 120)] = (heldReasons[k.slice(0, 120)] || 0) + 1;
+  // one reason a repository: the first of its reasons that names why it was held (what it also could not wire is the carrying table's business)
+  const WHY = [/pins or checks what is under vendor|walks the whole tree|lists vendor|reads or pins everything under vendor/, /went from green to red/, /wiring undone|its own gate failed|its own tests failed/, /bare clone|did not finish in five minutes/, /clone failed|push failed|commit failed|preflight/];
+  for (const n of held) { const rs = (latest.get(n).reasons || []).map(String); const hit = WHY.map((w) => rs.find((r) => w.test(r))).find(Boolean) || rs[0] || 'no reason recorded'; const k = kindOf(hit) || hit.slice(0, 100); heldReasons[k] = (heldReasons[k] || 0) + 1; }
   // CI of the landed commits
   const cis = { success: 0, failure: 0, none: 0, pending: 0, unknown: 0 };
   for (const [n, l] of latest) if (l.commit) cis[(ci.get(n) || { state: 'unknown' }).state] = (cis[(ci.get(n) || { state: 'unknown' }).state] || 0) + 1;
@@ -76,10 +84,11 @@ export function report({ c0, rows, ledger }) {
     speaking: speaking.size, speakingParts: { before: before.size, rippleWired: [...latest.values()].filter((l) => l.status === 'speaking').length, router: 1, alreadyHadShim: [...latest.values()].filter((l) => l.status === 'speaking-already').length },
     carrying: carrying.size, held: held.length, deferred: deferred.length,
     skipped: { ...skipped, total: Object.values(skipped).reduce((a, b) => a + b, 0) },
-    eligible: c0.ripple.eligible, eligibleAccounted: [...latest.values()].filter((l) => ['speaking', 'carrying', 'speaking-already', 'deferred'].includes(l.status)).length + held.length,
+    eligible: c0.ripple.eligible, notVisited: rows.filter((r) => r.scanned && r.class === 'node-store' && !r.archived && !r.fork && !latest.has(r.name)).length,
     carryingReasons: Object.fromEntries(Object.entries(reasons).sort((a, b) => b[1] - a[1])), heldReasons,
     ci: cis,
   };
+  c1.sum = c1.speaking + c1.carrying + c1.held + c1.deferred + c1.skipped.total + [...latest.values()].filter((l) => l.status === 'held' && !organs.some((o) => o.name === l.name)).length;
   const run = {
     kind: 'konomi-tongue.light.ripple', v: 1, name: 'ripple', at: c1.at,
     landed: landed.length, reverted: [...ledgerAll.filter((l) => l.revertedFrom)].length, wiredRepos: wired.length, wiredFiles: wired.reduce((a, l) => a + ((l.wired && l.wired.files) || []).length, 0),

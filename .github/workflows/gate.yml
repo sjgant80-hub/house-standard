@@ -21,6 +21,8 @@ jobs:
         run: if [ -f data/tiny-seed-2.json ]; then node scripts/tiny-seed-2.mjs --check; else echo 'run 2 of the tiny seed has not been made'; fi
       - name: the LIGHT store shim's measurement is a whole record, every verdict re-derived from its numbers
         run: node scripts/light-store-measure.mjs --check
+      - name: LIGHT's public dictionary v2 is the sealed file, the public filter finds nothing in it, and its verdicts re-derive from the record
+        run: node scripts/light-dict-v2-measure.mjs --check
       - name: the committed gate record lists every gated file, each CLEAN
         run: node scripts/gates.mjs --record
       - name: the gated files, for the mutation gate below
