@@ -50,7 +50,7 @@ export function gateCommands(dir) {
       if (/^[|>][+-]?$/.test(m[2].trim())) { for (let j = i + 1; j < lines.length && (/^\s*$/.test(lines[j]) || lines[j].search(/\S/) > m[1].length); j++) body.push(lines[j].trim()); }
       else body = [m[2].trim()];
       for (const c of body) {
-        if (!SIMPLE.test(c) || /witness|mutate|\.witness|\$\{\{|--ci\b|seal\.mjs|serve/.test(c)) continue;
+        if (!SIMPLE.test(c) || /witness|mutate|\.witness|\$\{\{|--ci\b|seal\.mjs|serve|\s(-e|-p|--eval|--print)\b/.test(c) || (c.match(/'/g) || []).length % 2 || (c.match(/"/g) || []).length % 2) continue;
         cmds.add(c);
       }
     }
@@ -79,6 +79,18 @@ async function runGate(dir, cmds) {
   return { ok: true };
 }
 
+/** a test or CI step that pins or walks vendor/ or the whole tree would trip over a new folder; found by reading them, since the repository's own commands do not always run in a bare clone */
+export function vendorRisk(dir, tracked) {
+  const mine = tracked.filter((f) => !/(^|\/)vendor\//.test(f) && /(^|\/)(tests?|__tests__|scripts?|tools?|ci)\/|\.(test|spec)\.|^\.github\/workflows\//.test(f) && /\.(mjs|js|cjs|ts|ya?ml|sh)$/.test(f));
+  for (const f of mine) {
+    let t; try { const st = statSync(join(dir, f)); if (st.size > 400000) continue; t = readFileSync(join(dir, f), 'utf8'); } catch { continue; }
+    if (/vendor/.test(t) && /(pinned|\bpins?\b|SOURCE\.json|createHash|sha-?256|checksum|allowlist)/i.test(t)) return `a test or CI step (${posix.basename(f)}) pins or checks what is under vendor/`;
+    if (/readdirSync\([^)]*vendor/.test(t)) return `a test or CI step (${posix.basename(f)}) lists vendor/`;
+    if (/readdirSync\([^)]*recursive\s*:\s*true|\bfunction\s+(walk|listFiles|allFiles|walkDir|walkTree)\b|\b(walk|listFiles|allFiles)\s*=\s*\(|git['"`, ]+ls-files/.test(t)) return `a test or CI step (${posix.basename(f)}) walks the whole tree, and would meet a new folder`;
+  }
+  return null;
+}
+
 // ── the round trip: every JSON file this repository keeps comes back byte for byte, and the compression is measured ──────────────────────────────────
 const STORE = makeStore(loadDict(new URL('../vendor/light/dict/v1.txt', import.meta.url)));
 export function roundTrip(dir, files) {
@@ -98,7 +110,7 @@ const nameOf = (frags) => { for (const f of [...frags].reverse()) { const m = /(
 const GENERIC = new Set(['package.json', 'package-lock.json', 'tsconfig.json', 'manifest.json', 'composer.json', 'deno.json']);
 // a file a person reads, or one that holds a credential, stays text: a store is wired only when its name says it is a store
 export const isTest = (f) => /(^|\/)(test|tests|__tests__)\//.test(f) || /\.(test|spec)\.[mc]?[jt]s$/.test(f);
-export const KEEP_AS_TEXT = /key|secret|token|cred|passw|auth|\.env|report|summary|morning|brief|digest|readme|seal|release|changelog|license|notice|credits?\b|config|settings|prefs|manifest|champion|result|output/i;
+export const KEEP_AS_TEXT = /key|master|pair|private|priv|pem|wallet|identity|signing|seed|secret|token|cred|passw|auth|\.env|report|summary|morning|brief|digest|readme|seal|release|changelog|license|notice|credits?\b|config|settings|prefs|manifest|champion|result|output/i;
 // a folder a build writes its products into: what lands there is read by pages, people or customers
 export const OUTPUT_DIR = /(^|\/)(dist|build|public|docs|out|output|outputs|site|www|release|releases|clients?|artifacts?|exports?|generated|samples?|examples?)(\/|$)/i;
 
@@ -202,6 +214,7 @@ export async function fold(name, row, ctx) {
   if (git(dir, 'check-ignore', '-q', `${into}/codec.mjs`).status === 0) { out.reasons.push('vendor/ is git-ignored here, so the folder could not be committed'); return out; }
   const p = plan(dir, ctx); p.into = into;
   out.into = into;
+  const risk = vendorRisk(dir, p.tracked);
   if (has('--analyse')) {   // what would be wired, and why not: nothing is carried, gated or pushed
     out.status = p.stores.length ? 'wireable' : 'carrying'; out.reasons.push(...p.reasons); out.analysis = { stores: p.stores, cand: p.cand, sites: [...p.files].reduce((n, [, a]) => n + a.sites.length, 0), wiredFiles: [...p.wire.keys()] };
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); return out;
@@ -245,8 +258,10 @@ export async function fold(name, row, ctx) {
     git(dir, 'stash', '-q', '-u'); const b = timedOut ? { ok: false, cmd: 'timed out' } : await runGate(dir, gate.cmds); git(dir, 'stash', 'pop', '-q');
     if (b.ok) { out.reasons.push(gateWhy); return out; }
     out.reasons.push(timedOut ? 'its own commands did not finish in five minutes in a bare clone, so they cannot gate it here' : 'its own commands fail in a bare clone with or without the carry (' + (b.cmd || '').slice(0, 60) + '), so they cannot gate it here');
-    gate.cmds = [];
+    gate.cmds = []; out.gateUnrunnable = true;
   }
+  // the evidence: its own commands ran and passed with the carry (strong); or none ran here, and then what its tests and workflows read decides
+  if (!gate.cmds.length && risk) { out.reasons.push(risk + '; with no command of its own that runs here to say otherwise, it is left alone'); return out; }
   out.lit.push('gate');
   if (!gate.cmds.length && !out.reasons.some((x) => /bare clone/.test(x))) out.reasons.push(gate.notes.length ? 'no gate that runs here: ' + gate.notes[0] : 'it has no tests of its own: gated by the pin test, node --check and the round trip');
   const rt = roundTrip(dir, p.tracked); out.rt = { files: rt.files, in: rt.in, out: rt.out, bad: rt.bad, rows: rt.rows };
@@ -290,10 +305,36 @@ function ciOf(name, commit) {
   const r = run('gh', ['run', 'list', '--repo', `${OWNER}/${name}`, '--commit', commit, '--json', 'status,conclusion,workflowName', '--limit', '10'], undefined, 60000);
   if (r.status !== 0) return { state: 'unknown', why: tail(r, 1) };
   let runs = []; try { runs = JSON.parse(r.stdout); } catch { return { state: 'unknown' }; }
-  const real = runs.filter((x) => !/pages build and deployment|dependabot/i.test(x.workflowName));
+  // Pages and deploy workflows fail on GitHub's own weather as often as on a repository's content: they are read, never a ground for a revert
+  const real = runs.filter((x) => !/pages|deploy|dependabot/i.test(x.workflowName));
   if (!real.length) return { state: 'none' };
   if (real.some((x) => x.status !== 'completed')) return { state: 'pending' };
   return { state: real.every((x) => x.conclusion === 'success' || x.conclusion === 'skipped') ? 'success' : 'failure', failed: real.filter((x) => x.conclusion !== 'success' && x.conclusion !== 'skipped').map((x) => x.workflowName) };
+}
+
+/** was every failed workflow green on its last completed run before our commit? */
+function wasGreen(name, branch, commit, failed) {
+  const r = run('gh', ['run', 'list', '--repo', `${OWNER}/${name}`, '--branch', branch, '--limit', '40', '--json', 'headSha,conclusion,workflowName,createdAt,status'], undefined, 60000);
+  let runs = []; try { runs = JSON.parse(r.stdout); } catch { return false; }
+  const ours = runs.filter((x) => x.headSha === commit);
+  if (!ours.length) return false;
+  const t0 = Math.min(...ours.map((x) => Date.parse(x.createdAt)));
+  return (failed || []).length > 0 && failed.every((w) => { const prev = runs.find((x) => x.workflowName === w && x.headSha !== commit && Date.parse(x.createdAt) < t0 && x.status === 'completed'); return !!prev && prev.conclusion === 'success'; });
+}
+
+/** a normal revert commit on top of ours, pushed fast-forward; never forced. Only when the branch head is still our commit. */
+export function revertCarry(name, commit, branch, work, why) {
+  const dir = join(work, 'revert-' + name);
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const c = git(work, '-c', 'core.autocrlf=false', 'clone', '-q', '--depth', '5', `https://github.com/${OWNER}/${name}.git`, 'revert-' + name);
+  if (c.status !== 0) return { ok: false, why: 'clone failed' };
+  if (git(dir, 'rev-parse', 'HEAD').stdout.trim() !== commit) return { ok: false, why: 'the head is no longer our commit; left for a person' };
+  const r = git(dir, ...ID, 'revert', '--no-edit', commit);
+  if (r.status !== 0) return { ok: false, why: 'the revert did not apply: ' + tail(r, 1) };
+  git(dir, ...ID, 'commit', '-q', '--amend', '-m', `Revert the LIGHT carry: ${why}\n\nThe estate's ripple put the pinned LIGHT shim here and this repository's CI went from green to red. It is left out until the repository decides where it can live.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`);
+  const p = git(dir, 'push', '-q', 'origin', 'HEAD');
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  return p.status === 0 ? { ok: true } : { ok: false, why: 'push failed: ' + tail(p, 1) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -304,7 +345,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (has('--ci')) {
     const latest = new Map(ledger.map((l) => [l.name, l]));
     let n = 0;
-    for (const [name, l] of latest) { if (!l.commit || (l.ci && l.ci.state !== 'pending' && l.ci.state !== 'unknown')) continue; const ci = ciOf(name, l.commit); appendFileSync(ledgerFile, JSON.stringify({ ...l, ci, at: new Date().toISOString(), ciCheck: true }) + '\n'); n++; if (ci.state === 'failure') say('CI RED', name, ci.failed); }
+    for (const [name, l] of latest) { if (!l.commit || (l.ci && l.ci.state !== 'pending' && l.ci.state !== 'unknown' && !(has('--revert') && l.ci.state === 'failure' && !l.ci.redBefore))) continue; const ci = ciOf(name, l.commit); appendFileSync(ledgerFile, JSON.stringify({ ...l, ci, at: new Date().toISOString(), ciCheck: true }) + '\n'); n++;
+      if (ci.state === 'failure') {
+        const green = wasGreen(name, l.branch || 'main', l.commit, ci.failed);
+        say(green ? 'CI REGRESSION' : 'CI red, and red before', name, ci.failed);
+        if (green && has('--revert')) {
+          const why = 'its CI went from green to red with the carry (' + ci.failed.join(', ') + ')';
+          const rv = revertCarry(name, l.commit, l.branch, work, why);
+          say(rv.ok ? '  reverted' : '  NOT reverted: ' + rv.why, name);
+          appendFileSync(ledgerFile, JSON.stringify({ name, at: new Date().toISOString(), status: 'held', valid: false, reasons: [why + (rv.ok ? '; reverted' : '; NOT reverted: ' + rv.why)], wired: { writes: 0, reads: 0, files: [] }, commit: null, revertedFrom: l.commit }) + '\n');
+        } else if (!green) appendFileSync(ledgerFile, JSON.stringify({ ...l, ci: { ...ci, redBefore: true }, at: new Date().toISOString(), ciCheck: true }) + '\n');
+      }
+    }
     say('ci re-read for', n, 'landed commits'); process.exit(0);
   }
   const done = new Set(ledger.map((l) => l.name));
@@ -316,9 +368,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const quiet = Date.now() - 6 * 3600e3;
   const pushed = new Map(JSON.parse(readFileSync(join(state, 'repos.json'), 'utf8')).map((x) => [x.name, Date.parse(x.pushedAt) || 0]));
   const eligible = rows.filter((r) => r.scanned && r.class === 'node-store' && !r.archived && !r.fork && (!has('--only') || arg('--only').split(',').includes(r.name)) && (has('--redo') || !done.has(r.name)));
+  // lanes: the walk may be split over disjoint repositories (--lane i/N by a sum of the name's characters); each lane is still one live edge at a time
+  const lane = (arg('--lane', '') || '').split('/').map(Number);
+  if (lane.length === 2 && lane[1] > 0) { for (let k = eligible.length - 1; k >= 0; k--) if ([...eligible[k].name].reduce((a, c) => a + c.charCodeAt(0), 0) % lane[1] !== lane[0]) eligible.splice(k, 1); }
   const deferred = eligible.filter((r) => DEFER.has(r.name) || (pushed.get(r.name) || 0) > quiet);
   for (const r of deferred) if (!done.has(r.name) && !has('--analyse')) appendFileSync(ledgerFile, JSON.stringify({ name: r.name, at: new Date().toISOString(), status: 'deferred', valid: false, reasons: [DEFER.get(r.name) || 'pushed within the last 6 hours: another session may be at work in it; left for a later pass'], wired: { writes: 0, reads: 0, files: [] }, commit: null }) + '\n');
   const deferredNames = new Set(deferred.map((r) => r.name));
+  if (has('--count-left')) { console.log(eligible.filter((r) => !deferredNames.has(r.name)).length); process.exit(0); }
   // a name another repository also mentions blocks wiring; a repository's own mention does not
   const ctxFor = (name) => ({ work, preflight: has('--preflight') ? arg('--preflight') : '', otherNames: new Map([...otherNames].map(([k, v]) => [k, new Set([...v].filter((x) => x !== name))])) });
   const { Ripple } = await import(pathToFileURL(join(wisp, 'ripple.mjs')).href);

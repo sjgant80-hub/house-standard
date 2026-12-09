@@ -36,7 +36,7 @@ export function kindOf(reason) {
 }
 
 export function report({ c0, rows, ledger }) {
-  const latest = new Map(), ci = new Map();
+  const ledgerAll = ledger, latest = new Map(), ci = new Map();
   for (const l of ledger) { if (l.ciCheck) { if (l.ci) ci.set(l.name, l.ci); } else latest.set(l.name, l); }
   const organ = (r) => ['node-store', 'browser-store', 'channel'].includes(r.class);
   const organs = rows.filter(organ);
@@ -82,7 +82,7 @@ export function report({ c0, rows, ledger }) {
   };
   const run = {
     kind: 'konomi-tongue.light.ripple', v: 1, name: 'ripple', at: c1.at,
-    landed: landed.length, wiredRepos: wired.length, wiredFiles: wired.reduce((a, l) => a + ((l.wired && l.wired.files) || []).length, 0),
+    landed: landed.length, reverted: [...ledgerAll.filter((l) => l.revertedFrom)].length, wiredRepos: wired.length, wiredFiles: wired.reduce((a, l) => a + ((l.wired && l.wired.files) || []).length, 0),
     gate: { ownCommands: landed.filter((l) => l.gate && l.gate.cmds > 0).length, noTestsOfTheirOwn: landed.filter((l) => l.gate && l.gate.cmds === 0).length },
     ci: cis,
     compression: { repos: rts.length, files: rts.reduce((a, l) => a + l.rt.files, 0), bytesIn: tin, bytesOut: tout, ratio: tout ? r2(tin / tout) : 0, medianRepo: r2(median(ratios)), p10: r2(pct(ratios, 0.1)), p90: r2(pct(ratios, 0.9)), roundTripFailures: rts.reduce((a, l) => a + (l.rt.bad || 0), 0) },
