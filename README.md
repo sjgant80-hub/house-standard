@@ -10,7 +10,7 @@ away, and is never a wall of text.
 | **7** | rules a built page is held to, by code (`src/standard.mjs`) |
 | **5** | parts every page is built from: crystal hero, receipts, stack, glass, honest expander |
 | **0** | numbers typed by hand on the front door: each is read from the page that proves it |
-| **660 / 660** | planted bugs caught in this repository's own kernels ([the record](data/gates.json)) |
+| **675 / 675** | planted bugs caught in this repository's own kernels ([the record](data/gates.json)) |
 | **6.96x** | smaller than plain JSON at the median, on 52 real growing stores, every one back byte for byte ([the record](data/light-store-run.json)) |
 
 ## Use it

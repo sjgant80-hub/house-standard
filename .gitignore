@@ -1,3 +1,4 @@
 node_modules/
 .witness/
 data/light-store-stores.local.json
+data/light-dict-v2-stores.local.json

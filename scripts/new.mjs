@@ -28,7 +28,7 @@ copyFileSync(join(here, 'src/standard.mjs'), join(dest, 'vendor/house/standard.m
 copyTree(join(here, 'vendor/fonts'), join(dest, 'vendor/fonts'));
 // LIGHT, the estate's inner codec (Konomi architecture, created by Thomas Frumkin), vendored read-only and pinned in SOURCE.json, with the
 // store shim: a new build is born speaking it (it writes LIGHT, reads LIGHT or old JSON), and its tests hold it to that
-for (const f of ['codec.mjs', 'packet.mjs', 'sha256.mjs', 'vault.mjs', 'light-store.mjs', 'SOURCE.json', 'NOTICE', 'dict/v1.txt']) { mkdirSync(dirname(join(dest, 'vendor/light', f)), { recursive: true }); copyFileSync(join(here, 'vendor/light', f), join(dest, 'vendor/light', f)); }
+for (const f of ['codec.mjs', 'packet.mjs', 'sha256.mjs', 'vault.mjs', 'light-store.mjs', 'SOURCE.json', 'NOTICE', 'dict/v2.dict']) { mkdirSync(dirname(join(dest, 'vendor/light', f)), { recursive: true }); copyFileSync(join(here, 'vendor/light', f), join(dest, 'vendor/light', f)); }
 copyFileSync(join(here, 'icon.svg'), join(dest, 'icon.svg'));
 // the builder and the gate script are this repository's own, with the new build's kernels named
 const swap = (text, from, to, block) => { const a = text.indexOf(from), b = text.indexOf(to); if (a === -1 || b === -1) stop('the builder has changed shape'); return text.slice(0, a) + block + text.slice(b); };

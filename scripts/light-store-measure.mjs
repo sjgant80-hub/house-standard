@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
 import { homedir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { makeStore, loadDict } from '../vendor/light/light-store.mjs';
 
 const root = new URL('..', import.meta.url);
@@ -56,7 +57,8 @@ export function verdicts(claims, run) {
   ];
 }
 
-const mode = process.argv[2];
+// a command line only when this file is the program: importing findStores and listHash must not run a measurement
+const mode = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href ? process.argv[2] : undefined;
 if (mode === '--list') {
   const list = findStores();
   writeFileSync(LIST, JSON.stringify(list, null, 1) + '\n');
@@ -65,7 +67,8 @@ if (mode === '--list') {
   const claims = JSON.parse(readFileSync(CLAIMS, 'utf8'));
   const home = homedir().split('\\').join('/'), list = findStores(home, claims.storeRule);
   if (listHash(list) !== claims.storeSet.listSha256 || list.length !== claims.storeSet.count) { console.error('the stores on this machine are not the set the claims sealed: ' + list.length + ' now, ' + listHash(list).slice(0, 12) + ' ≠ ' + claims.storeSet.listSha256.slice(0, 12)); process.exit(2); }
-  const store = makeStore(loadDict(new URL('../vendor/light/dict/v1.txt', import.meta.url)));
+  // the committed run record was made under dictionary v1 (withdrawn: it named local models); re-running this is a v2 measurement, which LS4 makes on purpose
+  const store = makeStore(loadDict(new URL('../vendor/light/dict/v2.dict', import.meta.url)));
   const fx = JSON.parse(readFileSync(new URL('test/fixtures-light.json', root), 'utf8'));
   let fxOk = 0;
   for (const f of fx) { const p = store.pack(f), u = p.ok ? store.unpack(p.bytes) : { ok: false }; if (u.ok && JSON.stringify(u.value) === JSON.stringify(f)) fxOk++; }

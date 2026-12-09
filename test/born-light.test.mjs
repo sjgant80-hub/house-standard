@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url), at = (p) => new URL(p, root);
-const LIGHT = ['codec.mjs', 'packet.mjs', 'sha256.mjs', 'vault.mjs', 'light-store.mjs', 'SOURCE.json', 'NOTICE', 'dict/v1.txt'];
+const LIGHT = ['codec.mjs', 'packet.mjs', 'sha256.mjs', 'vault.mjs', 'light-store.mjs', 'SOURCE.json', 'NOTICE', 'dict/v2.dict'];
 
 test('the scaffold carries a LIGHT test, and the builder copies the LIGHT folder whole', () => {
   assert.ok(existsSync(at('scaffold/test/light.test.mjs')), 'scaffold/test/light.test.mjs');

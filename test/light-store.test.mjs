@@ -9,12 +9,13 @@ import { join } from 'node:path';
 import * as L from '../vendor/light/light-store.mjs';
 import { pack as vpack, unpack as vunpack } from '../vendor/light/vault.mjs';
 import { dictIdOf } from '../vendor/light/packet.mjs';
+import { findings } from '../scripts/light-dict-v2.mjs';
 
 const here = (p) => new URL('../vendor/light/' + p, import.meta.url);
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 const dir = () => mkdtempSync(join(tmpdir(), 'light-store-'));
 const te = new TextEncoder(), td = new TextDecoder();
-const DICT = L.loadDict(here('dict/v1.txt'));
+const DICT = L.loadDict(here('dict/v2.dict'));
 const dictless = L.makeStore(null);
 
 // fixtures: the shapes organs keep — nested records, unicode, empties, a growing log, binary
@@ -23,20 +24,23 @@ const FIXTURES = [
   ['empty object', {}], ['empty array', []], ['null', null], ['number', 0], ['string', 'x'], ['unicode', { t: 'Zażółć gęślą jaźń · 日本語 · 🙂', e: '\u0000\u001f"\\' }],
   ['nested', { a: { b: { c: [1, 2, { d: [] }] } }, k: 'v' }], ['records', rows], ['object of records', { v: 'store/1', rows, meta: { n: rows.length } }],
 ];
+const isMagic = (b) => [...b.subarray(0, 4)].join() === '76,86,84,49' || (b[0] === 0x4c && b[1] === 0x56 && b[2] === 0x54 && b[3] === 0x31);
 const bin = (n) => { const b = new Uint8Array(n); let x = 12345; for (let i = 0; i < n; i++) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; b[i] = x >>> 24; } return b; };
 
 test('the vendored LIGHT is byte for byte what SOURCE.json pins, and the shim is not part of it', () => {
   const src = JSON.parse(readFileSync(here('SOURCE.json'), 'utf8'));
   assert.equal(src.repo, 'sjgant80-hub/konomi-tongue');
   assert.match(src.commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(Object.keys(src.files).sort(), ['codec.mjs', 'dict/v1.txt', 'packet.mjs', 'sha256.mjs', 'vault.mjs']);
+  assert.deepEqual(Object.keys(src.files).sort(), ['codec.mjs', 'dict/v2.dict', 'packet.mjs', 'sha256.mjs', 'vault.mjs']);
   for (const [f, h] of Object.entries(src.files)) assert.equal(sha(readFileSync(here(f))), h, f + ' drifted from its pin');
   assert.match(readFileSync(here('NOTICE'), 'utf8'), /Thomas Frumkin/, 'the credit stays');
 });
 
-test('the public dictionary names no private path, address or key', () => {
+test('the public dictionary names no local model, tag, server, path, address or key', () => {
   const t = td.decode(DICT);
-  assert.doesNotMatch(t, /C:[\\/]Users|\.si-didy|\.kar[\\/]|@gmail|@users\.noreply|ghp_|sk-[a-z]|BEGIN [A-Z ]*PRIVATE/i);
+  assert.deepEqual(findings(t), [], 'the filter that made v2 finds nothing in it');
+  assert.doesNotMatch(t, /qwen|llama|gemma|ollama|deepseek|nomic-embed|huihui|abliterat|C:[\\/]Users|\.si-didy|\.kar[\\/]|@gmail|@users\.noreply|ghp_|sk-[a-z]|BEGIN [A-Z ]*PRIVATE/i);
+  assert.equal(L.loadDict(here('dict/v1.txt')), null, 'the withdrawn dictionary is not here');
   assert.ok(DICT.length > 100000 && DICT.length < 400000);
 });
 
@@ -112,9 +116,11 @@ test('writeStore then readStore: a file on disk, LIGHT inside, smaller, identica
     assert.equal(w.ok, true, name);
     assert.equal(w.in, JSON.stringify(v).length === te.encode(JSON.stringify(v)).length ? JSON.stringify(v).length : te.encode(JSON.stringify(v)).length, 'in counts the JSON bytes');
     assert.equal(w.out, readFileSync(f).length, 'out counts the file');
-    assert.deepEqual([...readFileSync(f).subarray(0, 4)], [0x4c, 0x56, 0x54, 0x31]);
+    const lightLen = L.pack(v).bytes.length, plainLen = te.encode(JSON.stringify(v)).length;
+    assert.equal(w.format, lightLen < plainLen ? 'light' : 'plain', name + ': LIGHT only where it wins');
+    assert.equal(isMagic(readFileSync(f)), w.format === 'light');
     const r = L.readStore(f, 'fb');
-    assert.deepEqual([r.ok, r.format], [true, 'light']);
+    assert.deepEqual([r.ok, r.format], [true, w.format]);
     assert.deepEqual(r.value, v, name);
     assert.deepEqual(L.loadStore(f, 'fb'), v);
     assert.deepEqual(L.loadJson(f), v);
@@ -125,10 +131,14 @@ test('writeStore then readStore: a file on disk, LIGHT inside, smaller, identica
 
 test('writeBytes and readBytes: byte for byte; an empty store is a store', () => {
   const d = dir(), f = join(d, 'x.bin');
-  for (const b of [new Uint8Array(0), bin(3000), te.encode('{"a":1}')]) {
-    assert.deepEqual(L.writeBytes(f, b), { ok: true, in: b.length, out: readFileSync(f).length });
-    assert.deepEqual(L.readBytes(f), { ok: true, bytes: b, format: 'light' });
+  for (const b of [new Uint8Array(0), bin(3000), te.encode('{"a":1}'), te.encode(JSON.stringify(rows))]) {
+    const w = L.writeBytes(f, b), want = L.packBytes(b).bytes.length < b.length ? 'light' : 'plain';
+    assert.deepEqual(w, { ok: true, in: b.length, out: readFileSync(f).length, format: want });
+    assert.deepEqual(L.readBytes(f), { ok: true, bytes: b, format: want });
   }
+  assert.equal(L.writeBytes(f, te.encode(JSON.stringify(rows))).format, 'light', 'a log of records is smaller in LIGHT, so it is LIGHT');
+  assert.equal(L.writeBytes(f, bin(3000)).format, 'plain', 'bytes LIGHT cannot shrink stay as they are');
+  assert.equal(L.writeBytes(f, te.encode('{}')).format, 'plain', 'a file of a few bytes stays plain');
   assert.equal(L.writeBytes(f, 'not bytes').ok, false);
   assert.equal(L.writeBytes('', te.encode('x')).why, 'no path');
   assert.equal(L.writeBytes(null, te.encode('x')).why, 'no path');
@@ -262,8 +272,8 @@ test('readLines: every record, blank lines skipped, bad lines counted not fatal,
   assert.deepEqual(r.value, [{ a: 1 }, { b: 2 }, [3]]);
   writeFileSync(f, Uint8Array.of(0xff, 0xfe, 0x7b, 0x7d));
   assert.deepEqual(L.readLines(f), { ok: false, value: [], why: 'not text' });
-  assert.deepEqual(L.writeLines(f, []), { ok: true, in: 0, out: readFileSync(f).length });
-  assert.deepEqual(L.readLines(f), { ok: true, value: [], bad: 0, format: 'light' });
+  assert.deepEqual(L.writeLines(f, []), { ok: true, in: 0, out: 0, format: 'plain' });
+  assert.deepEqual(L.readLines(f), { ok: true, value: [], bad: 0, format: 'plain' });
   rmSync(d, { recursive: true });
 });
 
@@ -285,7 +295,7 @@ test('writeLines and appendLines: one record a line, LIGHT on disk, appends keep
   writeFileSync(old, '{"o":1}\nbroken');
   assert.equal(L.appendLines(old, [{ n: 2 }]).ok, true);
   assert.equal(td.decode(L.readBytes(old).bytes), '{"o":1}\nbroken\n{"n":2}\n');
-  assert.deepEqual(L.readLines(old).format, 'light', 'the first append moves the store to LIGHT');
+  assert.deepEqual(L.readLines(old).format, 'plain', 'a store of a few dozen bytes stays plain, appended to or not');
   const empty = join(d, 'empty.jsonl');
   writeFileSync(empty, '');
   L.appendLines(empty, [{ e: 1 }]);
@@ -329,5 +339,106 @@ test('the same store, written by one process and read by another, is the same va
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import { loadJson } from ${JSON.stringify(here('light-store.mjs').href)}; process.stdout.write(JSON.stringify(loadJson(${JSON.stringify(f)})))`], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), FIXTURES[8][1]);
+  rmSync(d, { recursive: true });
+});
+
+// ── v2: the withdrawn dictionary is still readable where a machine holds it; the public repositories hold v2 only ──
+const OLD = te.encode('{"an":"older","dictionary":true}\n'.repeat(60) + 'the withdrawn dictionary\n'.repeat(20));
+const oldStore = L.makeStore(OLD);
+
+test('legacy dictionaries: v1-style data is READ by a store that names the old dictionary, and WRITTEN under the new one', () => {
+  const v = { a: [1, 2, 3], note: 'written under the old dictionary', rows: rows.slice(0, 20) };
+  const oldBytes = oldStore.pack(v).bytes;
+  assert.equal(L.unpackBytes(oldBytes).ok, false, 'the public store does not hold it');
+  assert.match(L.unpackBytes(oldBytes).why, /is not held here/);
+  const both = L.makeStore(DICT, undefined, [OLD]);
+  assert.deepEqual(both.unpack(oldBytes), { ok: true, value: v, format: 'light' }, 'read');
+  assert.deepEqual(both.unpack(oldBytes).value, both.unpack(both.pack(v).bytes).value, 'and the new bytes say the same');
+  assert.notDeepEqual(both.pack(v).bytes, oldBytes, 'written under the new dictionary');
+  assert.equal(both.inspectBytes(both.pack(v).bytes).current, true);
+  assert.equal(both.inspectBytes(oldBytes).current, false);
+  for (const bad of [null, undefined, 'x', [null], [new Uint8Array(0)], [5], {}]) {
+    const s = L.makeStore(DICT, undefined, bad);
+    assert.equal(s.unpackBytes(oldBytes).ok, false, 'junk in the list names no dictionary: ' + JSON.stringify(bad));
+    assert.deepEqual(s.unpack(s.pack({ k: 1 }).bytes).value, { k: 1 });
+  }
+  assert.deepEqual(L.makeStore(DICT, undefined, [OLD, OLD]).unpack(oldBytes).value, v, 'a dictionary named twice is fine');
+  assert.equal(L.makeStore(DICT, undefined, [te.encode('some other dictionary '.repeat(40))]).unpackBytes(oldBytes).ok, false, 'a different one does not open it');
+});
+
+test('inspectBytes: plain, a LIGHT vault and which dictionary it names, and bytes too short to be one', () => {
+  assert.deepEqual(L.inspectBytes(te.encode('{"a":1}')), { format: 'plain' });
+  assert.deepEqual(L.inspectBytes(new Uint8Array(0)), { format: 'plain' });
+  assert.deepEqual(L.inspectBytes('text'), { format: 'plain' });
+  assert.deepEqual(L.inspectBytes(Uint8Array.of(0x4c, 0x56, 0x54, 0x31, 1, 0, 0, 0)), { format: 'plain' }, 'a header cut short is not a vault');
+  assert.deepEqual(L.inspectBytes(Uint8Array.of(0x4c, 0x56, 0x54, 0x31, 1, 0, 0, 0, 0)), { format: 'light', dictId: 0, current: true }, 'a header of nine bytes is the shortest vault');
+  const mine = L.pack(rows).bytes, none = dictless.pack(rows).bytes, theirs = oldStore.pack(rows).bytes;
+  assert.deepEqual(L.inspectBytes(mine), { format: 'light', dictId: L.STORE_ID, current: true });
+  assert.deepEqual(L.inspectBytes(none), { format: 'light', dictId: 0, current: true }, 'no dictionary needs none');
+  assert.deepEqual(L.inspectBytes(theirs), { format: 'light', dictId: dictIdOf(OLD), current: false });
+  assert.equal(dictless.inspectBytes(mine).current, false);
+});
+
+test('upgrade: a file written under an older dictionary is re-encoded, read back, and only then replaced; anything else is left', () => {
+  const d = dir(), f = join(d, 'u.json');
+  const both = L.makeStore(DICT, undefined, [OLD]);
+  writeFileSync(f, oldStore.pack(rows).bytes);
+  const u = both.upgrade(f);
+  assert.deepEqual([u.ok, u.changed, u.was], [true, true, 'light']);
+  assert.equal(u.in, JSON.stringify(rows).length);
+  assert.equal(u.out, readFileSync(f).length);
+  assert.deepEqual(L.readStore(f, null).value, rows, 'the public store now reads it');
+  assert.deepEqual(both.upgrade(f), { ok: true, changed: false, was: 'light' }, 'already current');
+  writeFileSync(f, JSON.stringify(rows));
+  assert.deepEqual(both.upgrade(f), { ok: true, changed: false, was: 'plain' }, 'plain is not touched');
+  assert.equal(JSON.parse(readFileSync(f, 'utf8')).length, rows.length);
+  assert.equal(L.upgrade(join(d, 'none.json')).ok, false);
+  assert.match(L.upgrade(join(d, 'none.json')).why, /^could not read: /);
+  const held = oldStore.pack(rows).bytes;
+  writeFileSync(f, held);
+  const cant = L.upgrade(f);
+  assert.equal(cant.ok, false, 'a dictionary this machine does not hold cannot be upgraded');
+  assert.deepEqual(readFileSync(f), Buffer.from(held), 'and the file is as it was');
+  rmSync(d, { recursive: true });
+});
+
+test('loadLegacy: the dictionaries a list of paths names; a path that is not there is left out', () => {
+  const d = dir(), a = join(d, 'a.dict'), b = join(d, 'b.dict');
+  writeFileSync(a, OLD); writeFileSync(b, te.encode('second dictionary'));
+  assert.deepEqual(L.loadLegacy(a), [new Uint8Array(OLD)]);
+  assert.deepEqual(L.loadLegacy(`${a} , ${join(d, 'missing.dict')},, ${b}`).map((x) => x.length), [OLD.length, 17]);
+  for (const none of ['', '  ', undefined, null, ',,']) assert.deepEqual(L.loadLegacy(none), []);
+  rmSync(d, { recursive: true });
+});
+
+test('LIGHT_LEGACY_DICT names the older dictionaries of the default store: a child process reads v1-style data with it and not without', async () => {
+  const d = dir(), a = join(d, 'old.dict'), f = join(d, 'o.json');
+  writeFileSync(a, OLD);
+  writeFileSync(f, oldStore.pack({ from: 'the old dictionary' }).bytes);
+  const { spawnSync } = await import('node:child_process');
+  const prog = `import { loadStore } from ${JSON.stringify(here('light-store.mjs').href)}; process.stdout.write(JSON.stringify(loadStore(${JSON.stringify(f)}, 'unreadable')))`;
+  const run = (env) => spawnSync(process.execPath, ['--input-type=module', '-e', prog], { encoding: 'utf8', env: { ...process.env, ...env } });
+  assert.equal(run({ LIGHT_LEGACY_DICT: a }).stdout, '{"from":"the old dictionary"}');
+  const without = { ...process.env }; delete without.LIGHT_LEGACY_DICT;
+  assert.equal(spawnSync(process.execPath, ['--input-type=module', '-e', prog], { encoding: 'utf8', env: without }).stdout, '"unreadable"');
+  rmSync(d, { recursive: true });
+});
+
+test('plain where LIGHT would be larger, LIGHT where it is not: the edge, and bytes that look like a vault', () => {
+  const d = dir(), f = join(d, 'p.json');
+  for (const n of [1, 10, 40]) { const b = te.encode('x'.repeat(n)); const w = L.writeBytes(f, b); assert.equal(w.format, 'plain', n + ' bytes'); assert.equal(w.out, n); assert.deepEqual(readFileSync(f), Buffer.from(b)); }
+  const big = te.encode(JSON.stringify(rows));
+  const w = L.writeBytes(f, big);
+  assert.equal(w.format, 'light');
+  assert.ok(w.out < w.in);
+  // bytes that begin with the vault magic are never left plain: they would be read as a vault and refused
+  const lookalike = Uint8Array.from([0x4c, 0x56, 0x54, 0x31, ...bin(30)]);
+  const x = L.writeBytes(f, lookalike);
+  assert.equal(x.format, 'light');
+  assert.deepEqual(L.readBytes(f), { ok: true, bytes: lookalike, format: 'light' });
+  // a store whose LIGHT size equals its plain size is plain: LIGHT must win, not tie
+  let eq = null;
+  for (let n = 30; n < 400 && !eq; n++) { const b = te.encode('{"k":"' + 'ab'.repeat(n) + '"}'); if (L.packBytes(b).bytes.length === b.length) eq = b; }
+  if (eq) assert.equal(L.writeBytes(f, eq).format, 'plain', 'a tie is plain');
   rmSync(d, { recursive: true });
 });

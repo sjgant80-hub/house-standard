@@ -16,10 +16,22 @@ test('carry: every file lands byte for byte, a second carry changes nothing, dri
   const a = carry(d, { into: 'vendor/light' });
   assert.deepEqual(a.copied, FILES);
   for (const f of FILES) assert.deepEqual(readFileSync(join(d, 'vendor/light', f)), src(f), f);
-  assert.deepEqual(carry(d, { into: 'vendor/light' }), { copied: [], unchanged: FILES, attributes: false });
+  assert.deepEqual(carry(d, { into: 'vendor/light' }), { copied: [], unchanged: FILES, removed: [], attributes: false });
   writeFileSync(join(d, 'vendor/light/light-store.mjs'), 'tampered');
   assert.deepEqual(carry(d).copied, ['light-store.mjs'], 'a drifted file is put back');
   assert.deepEqual(readFileSync(join(d, 'vendor/light/light-store.mjs')), src('light-store.mjs'));
+  rmSync(d, { recursive: true });
+});
+
+test('carry: the withdrawn dictionary v1 is removed from a folder an earlier carry filled, and a dry carry says so without touching it', () => {
+  const d = mkdtempSync(join(tmpdir(), 'carry-'));
+  mkdirSync(join(d, 'vendor/light/dict'), { recursive: true });
+  writeFileSync(join(d, 'vendor/light/dict/v1.txt'), 'old dictionary');
+  assert.deepEqual(carry(d, { dry: true }).removed, ['dict/v1.txt']);
+  assert.equal(existsSync(join(d, 'vendor/light/dict/v1.txt')), true, 'a dry carry removes nothing');
+  assert.deepEqual(carry(d).removed, ['dict/v1.txt']);
+  assert.equal(existsSync(join(d, 'vendor/light/dict/v1.txt')), false);
+  assert.deepEqual(carry(d).removed, [], 'and nothing to remove the second time');
   rmSync(d, { recursive: true });
 });
 

@@ -1,0 +1,37 @@
+{
+ "kind": "light-dict-v2.claims",
+ "v": 1,
+ "what": "LIGHT dictionary v2. v1 (konomi-tongue light/dict/v1.txt, in the estate's public repositories since 26 Oct 2026) named two models run locally and the local server that runs them, which the estate never does on a public surface. v2 is v1 with every line left out that the filter in scripts/light-dict-v2.mjs matches. These claims were written and pushed before v2 was measured.",
+ "claims": [
+  {
+   "id": "LS4a",
+   "name": "v2 names nothing it should not",
+   "bar": "the committed v2 is the sealed file; the public filter (a locally run model, its tag or server, a local path, an address) finds nothing in it; none of the names of the estate's private repositories (read from the estate index on this machine: the count is recorded, the names are not published) is in it; and every line of it is a line of v1"
+  },
+  {
+   "id": "LS4b",
+   "name": "it still compresses, at the median",
+   "bar": 3,
+   "keeps": 0.98,
+   "unit": "x",
+   "how": "bytes of the plain file divided by bytes of its LIGHT store, median over the sealed set of the real growing stores of this machine (the LS rule); and v2's median is at least 98% of v1's on the same stores. Honest in advance: v2 drops 15 of 4,264 lines (0.4%), so the change should be well under 1%"
+  },
+  {
+   "id": "LS4c",
+   "name": "nothing is lost in the move",
+   "bar": "every store in the set packs and unpacks to the same bytes under v2, and every store packed under v1 reads through a v2 store that names v1 as an older dictionary (data written before the move stays readable where v1 is held)"
+  }
+ ],
+ "dict": {
+  "v1sha256": "d9a1bb41709433c7329fb1b9427a98978334b23306fe7b9bcaaa84f628de7e65",
+  "v2sha256": "f19acf389a8ea75d8b568553b4f7d3ddd0a54a508b084e103fb647b33fb417bf",
+  "linesDropped": 15,
+  "linesIn": 4264
+ },
+ "storeSet": {
+  "count": 60,
+  "listSha256": "45ad55b4314042d0d990707041908b0c647b3e0bbc71cedc5e4f4d513d6a4691"
+ },
+ "storeRule": "the rule of data/light-store-claims.json (every .json and .jsonl file of 2 KB to 20 MB, written since 25 Nov 2026, under the organ data folders of this machine); the list names local folders and stays local, sealed by the hash of its sorted paths",
+ "ranBy": "scripts/light-dict-v2-measure.mjs --run; the record is data/light-dict-v2-run.json; CI re-derives every verdict and re-checks v2 against the public filter (--check)"
+}
