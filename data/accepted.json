@@ -8,5 +8,15 @@
   "path": "scaffold/.github/workflows/gate.yml",
   "primitive": "git-sha1",
   "why": "GitHub can pin an Action only by its commit id: git's hash, hardened against collisions, the strongest pin GitHub offers. The pin is one exact commit of the gate, never a moving tag. Move to a content-hash pin when GitHub supports one."
+ },
+ {
+  "path": "scripts/light-dict-scan.mjs",
+  "primitive": "git-sha1",
+  "why": "scripts/light-dict-scan.mjs finds byte-exact copies of one file across repositories by git's own blob id, which is SHA-1 of the bytes with a length header: the id GitHub's tree listing already carries. It is a lookup key to find candidates, never a check of anything's integrity or a signature: every repository it names is then changed and its result is read back. Nothing here can be forged to gain anything."
+ },
+ {
+  "path": "scripts/light-dict-scan.mjs",
+  "primitive": "sha1",
+  "why": "scripts/light-dict-scan.mjs finds byte-exact copies of one file across repositories by git's own blob id, which is SHA-1 of the bytes with a length header: the id GitHub's tree listing already carries. It is a lookup key to find candidates, never a check of anything's integrity or a signature: every repository it names is then changed and its result is read back. Nothing here can be forged to gain anything."
  }
 ]
