@@ -265,6 +265,8 @@ export async function fold(name, row, ctx) {
   if (!gateOk) {
     // does it fail on its own, before the carry? then that is the repository's state, not ours: it is gated by the pin test, node --check and the round trip instead, and CI says the rest
     git(dir, 'stash', '-q', '-u'); const b = timedOut ? { ok: false, cmd: 'timed out' } : await runGate(dir, gate.cmds); git(dir, 'stash', 'pop', '-q');
+    // a stash pop brings the changes back UNSTAGED: stage them again, or the commit would hold only the new files and leave the old shim and the withdrawn dictionary in place
+    git(dir, 'add', '-A', '--', into); if (edited.length) git(dir, 'add', '--', ...edited); if (existsSync(join(dir, '.gitattributes'))) git(dir, 'add', '--', '.gitattributes');
     if (b.ok) { out.reasons.push(gateWhy); return out; }
     out.reasons.push(timedOut ? 'its own commands did not finish in five minutes in a bare clone, so they cannot gate it here' : 'its own commands fail in a bare clone with or without the carry (' + (b.cmd || '').slice(0, 60) + '), so they cannot gate it here');
     gate.cmds = []; out.gateUnrunnable = true;
