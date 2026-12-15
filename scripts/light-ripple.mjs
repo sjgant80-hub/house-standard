@@ -92,7 +92,7 @@ export function vendorRisk(dir, tracked) {
 }
 
 // ── the round trip: every JSON file this repository keeps comes back byte for byte, and the compression is measured ──────────────────────────────────
-const STORE = makeStore(loadDict(new URL('../vendor/light/dict/v1.txt', import.meta.url)));
+const STORE = makeStore(loadDict(new URL('../vendor/light/dict/v2.dict', import.meta.url)));
 export function roundTrip(dir, files) {
   const rows = [];
   for (const f of files) {
