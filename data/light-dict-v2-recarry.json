@@ -1,0 +1,15 @@
+{
+  "what": "The re-carry of LIGHT dictionary v2 and shim v2 into the repositories that held the withdrawn dictionary v1. Numbers only.",
+  "credit": "LIGHT is Thomas Frumkin's compression codec (Konomi architecture); every vendored copy keeps its NOTICE.",
+  "measuredAt": "2026-12-16",
+  "scan": { "method": "git blob id of v1 in every repository tree, no clones", "repositories": 1898, "public": 1829, "holdingV1": 2, "unreadable": 0 },
+  "touched": { "repositories": 230, "verifiedByteIdenticalToHouseStandardV2": 230, "withV1StillInTree": 0 },
+  "heldOnPurpose": { "public": 1, "private": 1, "reason": "one is the instrument of three sealed, CI-re-derived measurements and a public tokenizer page (its owner decides); one is a private backup mirror of the local legacy copy" },
+  "regressionsReverted": 0,
+  "ciOfLandedCommits": { "success": 189, "failure": 4, "pending": 1, "none": 36, "note": "three failures were red before the carry; one is a Pages deploy step" },
+  "gitHistory": "not rewritten anywhere: old commits still hold v1",
+  "lessons": [
+    "a stash pop brings edits back unstaged: 24 upgrades first landed with only the new dictionary file; found by the final scan, fixed in light-ripple.mjs, re-carried",
+    "the ripple's round trip had been running with no dictionary once v1 left the tree; it reads v2.dict now"
+  ]
+}
