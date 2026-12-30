@@ -30,6 +30,8 @@ test('every tell is caught, and plain words are not', () => {
 test('no hedge and no count of failures in the headline or the line under it', () => {
   assert.deepEqual(bad({ sub: 'It may help you find what you lost.' }), ['S6']); assert.equal(note('S6', { h1: 'A demo of a thing' }), '“demo” stands in the headline or the line under it'); assert.deepEqual(bad({ sub: 'Six claims sealed: 4 passed, 2 failed so far.' }), ['S6']); assert.deepEqual(bad({ sub: 'We ran it and 6 claims failed on the day.' }), ['S6']);
   assert.deepEqual(bad({ wins: '4 passed, 2 failed' }), []);
+  for (const l of ['Know your rights today. Not legal advice.', 'It learns a pattern. Honest about the limits.', 'A sealed test of AI, failures kept in red.', 'We show you the misses beside the hits.', 'Hide a message in words. Limits first.', 'A small tool for you, and nothing more.']) assert.deepEqual(bad({ sub: l }), ['S6'], l);
+  for (const l of ['A red flag goes up at 14 days.', 'Prove what is gone, in one click.']) assert.deepEqual(bad({ sub: l }), [], l);
 });
 test('first() reads the screen a visitor meets, and nothing further down', () => {
   const html = '<title>Box: undo it</title><header><p class="eyebrow">AI &amp; you</p>\n<h1>Undo <em>it</em> now</h1><!-- <p>old</p> --><p class="sub">Wind it&nbsp;back.</p><svg><text>9</text></svg><b>95%</b><a class="btn">Wind one &rarr;</a><button>Load</button></header><section><p>4 later</p><button>Later</button></section>';

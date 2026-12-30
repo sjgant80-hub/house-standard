@@ -20,7 +20,7 @@ export const TELLS = Object.freeze([
 ]);
 export const tells = (text) => TELLS.filter(([, re]) => re.test(str(text))).map(([name]) => name);
 const WEAK = /^(?:submit|sign up|learn more|click here|get started|read more|more|go|open|enter|continue)$/iu;
-const HEDGE = /\b(?:may|might|could|perhaps|possibly|hopefully|aims? to|tries to|not yet|experimental|prototype|demo|work in progress|in development)\b/iu, COUNT = /\b\d+ (?:claims? )?(?:passed|failed|green|red)\b/iu;
+const HEDGE = /\b(?:may|might|could|perhaps|possibly|hopefully|aims? to|tries to|not yet|experimental|prototype|demo|work in progress|in development|not (?:legal|financial|medical) advice|nothing more|honest about|limits? (?:first|stated)|misses|(?:kept|left|stay|claims?) in red|failures?)\b/iu, COUNT = /\b\d+ (?:claims? )?(?:passed|failed|green|red)\b/iu;
 const strip = (h) => str(h).replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/giu, ' ').replace(/<[^>]+>/gu, ' ').replace(/&amp;/gu, '&').replace(/&(?:nbsp|#160);/gu, ' ').replace(/&(?:mdash|#8212);/gu, '—').replace(/&(?:rarr|#8594);/gu, '→').replace(/&(?:rsquo|#39|#8217);/gu, '’').replace(/\s+/gu, ' ').trim();
 export function first(html) {
   const h = str(html).replace(/<!--[\s\S]*?-->/gu, ''), at = h.search(/<h1\b/iu), end = at < 0 ? -1 : h.slice(at).search(/<\/(?:section|header)>/iu), rest = at < 0 ? '' : h.slice(at, end === -1 ? at + 9000 : at + end);

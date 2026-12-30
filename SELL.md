@@ -30,6 +30,10 @@ The first screen answers three questions: **what is it, what do I get, where do 
 | seamless, robust, powerful, unlock | The fact the word was standing in for |
 | A long dash in a headline | A full stop |
 
+## No hedges
+
+It does the job, so say it does the job. A caveat, a count of fails or "not advice" never stands in a headline, the line under it, or a repo's description. The check refuses it. The full score lives in the proof section, stated once, in numbers.
+
 ## Order of the page
 
 Promise, proof, the thing itself working, how it works in three steps, who it is for, questions answered, the button again. Every number links to its record. What failed is in the proof section, in full.
