@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { wrap } from '../src/wrap.mjs';
+import { wrap } from './wrap-page.mjs';
 
 const here = fileURLToPath(new URL('../', import.meta.url)), dir = process.argv[2];
 if (!dir) { console.error('usage: node scripts/wrap.mjs <repo folder> [--check]'); process.exit(2); }

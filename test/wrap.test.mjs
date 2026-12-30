@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { wrap, nodes, parts, lift, dark, KONOMI, DSI } from '../src/wrap.mjs';
+import { wrap, nodes, parts, lift, dark, KONOMI, DSI } from '../scripts/wrap-page.mjs';
 import { check, measure } from '../src/standard.mjs';
 
 const kit = readFileSync(new URL('../kit/house.css', import.meta.url), 'utf8');

@@ -3,7 +3,7 @@
 // and the front says what it does, with its numbers and a button.
 //   wrap(oldHtml, config, kitCss) → the new page        nodes(html) → the page's parts, in order
 // Pure and total: no files, no network, and garbage in gives an empty string out.
-import { scope } from '../scripts/retrofit.mjs';
+import { scope } from './retrofit.mjs';
 
 export const KONOMI = 'Powered by the Konomi architecture, created by Thomas Frumkin.';
 export const DSI = 'DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.';

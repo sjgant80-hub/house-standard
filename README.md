@@ -32,7 +32,7 @@ node scripts/read.mjs <index.html>   # can a twelve-year-old read it? school yea
 | `kit/house.js` | the motion: rising in, numbers running up, light under the pointer |
 | `src/standard.mjs` | the ship gate: seven rules, one verdict |
 | `src/sell.mjs`, `SELL.md` | does the first screen sell? What it is, what you get, where to press, one number, and it sounds like a person |
-| `src/wrap.mjs`, `scripts/wrap.mjs` | lift an old plain page into the crystal house, with every working part kept |
+| `scripts/wrap-page.mjs`, `scripts/wrap.mjs` | lift an old plain page into the crystal house, with every working part kept |
 | `src/plain.mjs` | the reading-age check: the school year a page needs, its long words, its trade words |
 | `src/receipts.mjs`, `src/flagship.mjs` | read each flagship's sealed numbers from its own page |
 | `src/genome-spec.mjs` | the contract a self-improving build fills in, and the guard that keeps its judge out of its reach |

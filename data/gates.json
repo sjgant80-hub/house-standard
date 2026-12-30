@@ -76,7 +76,7 @@
    "ignored": 0,
    "clean": true
   },
-  "src/wrap.mjs": {
+  "scripts/wrap-page.mjs": {
    "total": 51,
    "killed": 51,
    "ignored": 0,
