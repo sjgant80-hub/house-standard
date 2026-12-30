@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 701,
- "killed": 701,
+ "total": 752,
+ "killed": 752,
  "clean": true,
  "files": {
   "src/standard.mjs": {
@@ -73,6 +73,12 @@
   "src/sell.mjs": {
    "total": 26,
    "killed": 26,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/wrap.mjs": {
+   "total": 51,
+   "killed": 51,
    "ignored": 0,
    "clean": true
   }

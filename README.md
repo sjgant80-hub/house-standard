@@ -10,7 +10,7 @@ away, and is never a wall of text.
 | **7** | rules a built page is held to, by code (`src/standard.mjs`) |
 | **5** | parts every page is built from: crystal hero, receipts, stack, glass, honest expander |
 | **0** | numbers typed by hand on the front door: each is read from the page that proves it |
-| **701 / 701** | planted bugs caught in this repository's own kernels ([the record](data/gates.json)) |
+| **752 / 752** | planted bugs caught in this repository's own kernels ([the record](data/gates.json)) |
 | **6.96x** | smaller than plain JSON at the median, on 52 real growing stores, every one back byte for byte ([the record](data/light-store-run.json)) |
 
 ## Use it
@@ -32,6 +32,7 @@ node scripts/read.mjs <index.html>   # can a twelve-year-old read it? school yea
 | `kit/house.js` | the motion: rising in, numbers running up, light under the pointer |
 | `src/standard.mjs` | the ship gate: seven rules, one verdict |
 | `src/sell.mjs`, `SELL.md` | does the first screen sell? What it is, what you get, where to press, one number, and it sounds like a person |
+| `src/wrap.mjs`, `scripts/wrap.mjs` | lift an old plain page into the crystal house, with every working part kept |
 | `src/plain.mjs` | the reading-age check: the school year a page needs, its long words, its trade words |
 | `src/receipts.mjs`, `src/flagship.mjs` | read each flagship's sealed numbers from its own page |
 | `src/genome-spec.mjs` | the contract a self-improving build fills in, and the guard that keeps its judge out of its reach |
