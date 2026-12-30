@@ -1,7 +1,7 @@
 {
  "witness": "v0.6",
- "total": 675,
- "killed": 675,
+ "total": 701,
+ "killed": 701,
  "clean": true,
  "files": {
   "src/standard.mjs": {
@@ -67,6 +67,12 @@
   "scripts/light-codemod.mjs": {
    "total": 140,
    "killed": 140,
+   "ignored": 0,
+   "clean": true
+  },
+  "src/sell.mjs": {
+   "total": 26,
+   "killed": 26,
    "ignored": 0,
    "clean": true
   }

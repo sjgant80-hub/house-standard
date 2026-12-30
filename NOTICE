@@ -8,3 +8,5 @@ The house standard: code under the MIT licence (LICENSE), copyright Simon Gant.
 - The numbers on the front door are read from the flagship repositories' own published pages
   (the-climb, the-crystal, the-verifier-set, the-seed, the-distillation), each at the commit recorded in
   data/flagships.json.
+- src/sell.mjs and SELL.md are distilled from coreyhaines31/marketingskills (copywriting, copy-editing, offers, cro), MIT,
+  copyright (c) 2025 Corey Haines, written again as checks. No text or script of that repository is included.

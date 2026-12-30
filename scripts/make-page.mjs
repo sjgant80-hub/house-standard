@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 // [namespace, file] in dependency order; each module may import only from the ones above it
 export const KERNELS = [
   // the kit (the crystal and the motion), then this repository's kernels: the ship gate, the receipts reader, and the reading of a flagship
-  ['CRYSTAL', 'kit/crystal.js'], ['HOUSE', 'kit/house.js'], ['STANDARD', 'src/standard.mjs'], ['RECEIPTS', 'src/receipts.mjs'], ['FLAGSHIP', 'src/flagship.mjs'], ['PLAIN', 'src/plain.mjs'],
+  ['CRYSTAL', 'kit/crystal.js'], ['HOUSE', 'kit/house.js'], ['STANDARD', 'src/standard.mjs'], ['RECEIPTS', 'src/receipts.mjs'], ['FLAGSHIP', 'src/flagship.mjs'], ['PLAIN', 'src/plain.mjs'], ['SELL', 'src/sell.mjs'],
   // the contract a self-rolling build fills in, and the guard on its rail
   ['GENOMESPEC', 'src/genome-spec.mjs'],
   // the roll engine: how a build makes its own next version, one gated round at a time

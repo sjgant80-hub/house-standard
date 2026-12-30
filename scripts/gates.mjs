@@ -10,6 +10,7 @@ export const GATED = [
   ['src/receipts.mjs', ['test/receipts.test.mjs']],
   ['src/flagship.mjs', ['test/flagship.test.mjs']],
   ['src/plain.mjs', ['test/plain.test.mjs']],
+  ['src/sell.mjs', ['test/sell.test.mjs']],
   ['genome/cell.mjs', ['test/genome.test.mjs']],
   ['src/genome-spec.mjs', ['test/genome-spec.test.mjs']],
   ['src/roll.mjs', ['test/roll.test.mjs']],
